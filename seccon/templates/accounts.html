@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}Accounts · Security Console{% endblock %}
+{% block content %}
+<h1>Accounts tracker</h1>
+<p class="muted">Every account the scans found (breaches, browser-saved passwords, live sessions), plus any you add.
+Work through them in each site's app or website (on your phone if this computer might be infected): open a row's steps, do them, then tick the boxes here.
+<strong>Never type a password on this page.</strong> Only ticks and notes are stored, locally.</p>
+
+<section class="progress-grid">
+  {% for key, label in [('in_manager','In password manager'),('password_changed','New password set'),('sessions_revoked','Logged out everywhere'),('twofa','Strong 2FA'),('done','Fully secured')] %}
+  {% set val = stats[key] %}
+  <div class="progress-card">
+    <div class="small muted">{{ label }}</div>
+    <div class="big">{{ val }}<span class="muted small"> / {{ stats.total }}</span></div>
+    <div class="bar"><div class="bar-fill" data-pct="{{ (100 * val / stats.total)|round|int if stats.total else 0 }}"></div></div>
+  </div>
+  {% endfor %}
+</section>
+
+<section class="card">
+  <header class="card-h"><div><h2>Recommended order</h2></div></header>
+  <ol class="small">
+    <li><b>Main email accounts</b> (Gmail, Outlook…). Whoever controls your email can reset everything else.</li>
+    <li>Your <b>phone platform account</b> (Apple / Google) and your <b>password manager</b> itself (2FA on, recovery codes stored offline).</li>
+    <li><b>Social accounts</b>, then banking and payment services.</li>
+    <li>Everything else, starting with sites marked <span class="chip chip-bad">stealer-log</span> or <span class="chip chip-bad">breach</span>.</li>
+  </ol>
+</section>
+
+<section class="card">
+  <form method="post" action="/accounts/add" class="row gap wrap">
+    <input name="domain" placeholder="site, e.g. example.com" required aria-label="Site">
+    <input name="login" placeholder="email / username used (optional)" aria-label="Login">
+    <button class="btn">Add account</button>
+    <a class="muted small push" href="/accounts{{ '' if show_hidden else '?hidden=1' }}">{{ 'Hide hidden rows' if show_hidden else 'Show hidden rows' }}</a>
+  </form>
+</section>
+
+{% if not accounts %}
+<p class="muted">No accounts yet. Run the checks on the <a href="/">Overview</a> or add them above.</p>
+{% endif %}
+
+<div class="accounts">
+{% for a in accounts %}
+  <article class="acct{{ ' acct-done' if a.done }}{{ ' dim' if a.hidden }}">
+    <div class="acct-h">
+      <div>
+        <b>{{ a.steps.name }}</b>{% if a.steps.name != a.domain %} <span class="muted small">{{ a.domain }}</span>{% endif %}
+        {% if a.login %}<div class="small muted">{{ a.login }}</div>{% endif %}
+        <div>{% for s in a.sources.split(',') if s %}<span class="chip{{ ' chip-bad' if s in ('stealer-log','breach','browser-password') }}">{{ s }}</span>{% endfor %}
+          {% if a.steps.category %}<span class="chip">{{ a.steps.category }}</span>{% endif %}</div>
+      </div>
+      {% if a.done %}<span class="badge sev-ok">secured</span>{% endif %}
+    </div>
+    <form class="acct-form autosave" method="post" action="/accounts/{{ a.id }}">
+      <label><input type="hidden" name="in_manager" value="0"><input type="checkbox" name="in_manager" value="1" {{ 'checked' if a.in_manager }}> In password manager</label>
+      <label><input type="hidden" name="password_changed" value="0"><input type="checkbox" name="password_changed" value="1" {{ 'checked' if a.password_changed }}> New password set</label>
+      <label><input type="hidden" name="sessions_revoked" value="0"><input type="checkbox" name="sessions_revoked" value="1" {{ 'checked' if a.sessions_revoked }}> Logged out everywhere</label>
+      <label>2FA
+        <select name="twofa">{% for v, l in twofa_options %}<option value="{{ v }}" {{ 'selected' if a.twofa == v }}>{{ l }}</option>{% endfor %}</select>
+      </label>
+      <input name="notes" value="{{ a.notes }}" placeholder="notes (no passwords!)" aria-label="Notes" class="grow">
+      <span class="saved small muted" aria-live="polite"></span>
+      <noscript><button class="btn">Save</button></noscript>
+    </form>
+    <details class="steps">
+      <summary>Steps</summary>
+      <ol class="small">
+        <li><b>New password:</b> generate one in your password manager (20+ characters). Then: {{ a.steps.password }}. Save it in the password manager.</li>
+        <li><b>Log out everywhere:</b> {{ a.steps.sessions }}</li>
+        <li><b>2FA:</b> {{ a.steps.twofa }} <span class="muted">(best: {{ a.steps.best_2fa }})</span></li>
+        <li>Delete the old password from the browser on this PC if it was saved there.</li>
+      </ol>
+      <div class="row gap">
+        <form method="post" action="/accounts/{{ a.id }}" class="inline"><input type="hidden" name="hidden" value="{{ 0 if a.hidden else 1 }}"><button class="btn small-btn">{{ 'Unhide' if a.hidden else "Hide (not mine / don't care)" }}</button></form>
+        <form method="post" action="/accounts/{{ a.id }}/delete" class="inline"><button class="btn small-btn">Remove</button></form>
+      </div>
+    </details>
+  </article>
+{% endfor %}
+</div>
+{% endblock %}

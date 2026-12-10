@@ -1,0 +1,18 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+*.egg-info/
+build/
+dist/
+
+# Personal data must NEVER be committed. The app stores it outside the repo
+# (see README "What stays local"), these patterns are a second safety net.
+*.db
+*.sqlite
+*.sqlite3
+config.json
+root-audit.txt
+.env
+data/
+.pytest_cache/

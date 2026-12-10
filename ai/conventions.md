@@ -1,0 +1,32 @@
+# Conventions
+
+## Findings
+- `res.add(severity, title, detail, recommendation, link)`.
+- Severity meaning:
+  - `critical`: active compromise is likely (malware found, a non-browser process reading browser secrets, stealer-log hit).
+  - `high`: an attacker gains a lot easily (saved browser passwords, pending security updates, sideloaded extension).
+  - `medium`: a real weakness worth fixing soon.
+  - `low`: hygiene.
+  - `info`: context or "all good". Costs no score.
+- **Title:** short and specific, and includes the profile/email/file it's about. It shows collapsed on the overview.
+- **Recommendation:** concrete steps. Anything about accounts goes through `sites.steps_for(domain)`. Steps happen in the site's app or website, never in the console. Suggest another device (e.g. the phone) when the computer may be infected. Say "password manager", not a product name. Terminal commands are written out exactly (`sudo apt install ...`).
+- Don't create hundreds of findings. Group minor items into one finding (see the low-severity breaches in `breaches.py`) and put the full list in `res.data` for a table.
+- Per check, the overview only shows 4 serious findings, and the score caps one check's penalty at 35.
+
+## Checks
+- Signature: `@register(id, name, category, description, platforms=..., quick=..., network=..., long=...)` on `def check(ctx) -> CheckResult`.
+- A missing tool or unsupported situation gives `res.status = "skipped"` plus `res.message`, and may still add a finding that explains how to install it.
+- Never raise for expected conditions. Unexpected exceptions are caught by `run_check`, but they show up as an error on the card.
+- External commands go through `util.run([...])` (no shell, timeout, returns `-1` if missing and `-2` on timeout) or `util.powershell(script)`.
+- Browser DBs are opened only with `browsers.open_ro()`.
+- `res.data` must be JSON-serialisable (it's stored with `json.dumps(default=str)`).
+
+## Templates
+- Every page extends `base.html` and does `{% import "macros.html" as m with context %}`.
+- A check card with extra tables: `{% call(run) m.check_card('check_id', '/page') %} ... {% endcall %}`. The block only renders once the check has run.
+- **No inline `<script>`, `style=""` or `on*=` handlers.** The CSP blocks them. Put behaviour in `static/app.js` and use `data-*` attributes.
+- Jinja autoescape is on. Never use `|safe` on data that came from a scan or an API.
+
+## Python
+- `from __future__ import annotations`, Python ≥ 3.11, standard library first. The only deps are the ones in `pyproject.toml`.
+- Import Windows-only modules (`winreg`) inside Windows branches.

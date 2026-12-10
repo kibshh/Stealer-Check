@@ -1,0 +1,57 @@
+{% macro badge(sev) -%}
+<span class="badge sev-{{ sev }}">{{ sev }}</span>
+{%- endmacro %}
+
+{% macro run_button(ids, label='Run', next='/', primary=False) -%}
+{% set busy = (ids is string and ids in running_ids) %}
+<form method="post" action="/scan" class="inline">
+  <input type="hidden" name="check" value="{{ ids if ids is string else ids|join(',') }}">
+  <input type="hidden" name="next" value="{{ next }}">
+  <button class="btn{{ ' primary' if primary }}" {{ 'disabled' if busy }}>{{ 'Running…' if busy else label }}</button>
+</form>
+{%- endmacro %}
+
+{% macro finding_list(findings, open_first=False) -%}
+{% if findings %}
+<ul class="findings">
+  {% for f in findings %}
+  <li class="finding sev-border-{{ f.severity }}">
+    <details {{ 'open' if open_first and loop.first and f.severity in ('critical','high') }}>
+      <summary>{{ badge(f.severity) }} <span class="f-title">{{ f.title }}</span></summary>
+      <div class="f-body">
+        {% if f.detail %}<p class="pre">{{ f.detail }}</p>{% endif %}
+        {% if f.recommendation %}
+        <div class="todo"><strong>What to do</strong><p class="pre">{{ f.recommendation }}</p></div>
+        {% endif %}
+        {% if f.link %}<p><a href="{{ f.link }}" target="_blank" rel="noopener noreferrer">{{ f.link }}</a></p>{% endif %}
+      </div>
+    </details>
+  </li>
+  {% endfor %}
+</ul>
+{% endif %}
+{%- endmacro %}
+
+{% macro check_card(cid, next) -%}
+{% set check = checks[cid] %}
+{% set run = latest.get(cid) %}
+<section class="card" id="{{ cid }}">
+  <header class="card-h">
+    <div>
+      <h2>{{ check.name }}{% if check.network %} <span class="tag" title="Sends your email addresses to the breach database">uses internet</span>{% endif %}{% if check.long %} <span class="tag">slow</span>{% endif %}</h2>
+      <p class="muted">{{ check.description }}</p>
+    </div>
+    <div class="card-actions">
+      <span class="muted small">
+        {% if not check.supported %}Not available on {{ platform }}
+        {% elif run %}Last run {{ run.finished_at|ago }}{% if run.status != 'ok' %} · <span class="status-{{ run.status }}">{{ run.status }}</span>{% endif %}
+        {% else %}Never run{% endif %}
+      </span>
+      {% if check.supported %}{{ run_button(cid, 'Run again' if run else 'Run', next) }}{% endif %}
+    </div>
+  </header>
+  {% if run and run.message %}<p class="note">{{ run.message }}</p>{% endif %}
+  {% if run %}{{ finding_list(run.findings) }}{% endif %}
+  {% if caller is defined and run %}<div class="card-extra">{{ caller(run) }}</div>{% endif %}
+</section>
+{%- endmacro %}

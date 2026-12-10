@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block title %}Playbook · Security Console{% endblock %}
+{% block content %}
+<h1>Playbook</h1>
+<p class="muted">Instructions only. This console never asks for a password. Do anything that touches a password, a session or 2FA
+in the site's own app or website. If this computer might be infected, do it <strong>from another device, such as your phone</strong>.</p>
+
+<section class="card">
+  <h2>1 · If an account was taken over</h2>
+  <p>When someone gets into an account without knowing the password (no "new login" email, 2FA didn't stop them), they most likely used a
+  <b>stolen session cookie</b>. That usually means an <b>infostealer</b> ran on a device where you were logged in. Assume every account that
+  was logged in on that device is exposed, not just the one you noticed.</p>
+  <ol>
+    <li>From a device you trust (e.g. your phone), <b>change the password</b> of the affected account to a new generated one.</li>
+    <li><b>Log out of all sessions</b>. Most sites have "devices" or "where you're logged in" in their security settings, and the
+      <a href="/accounts">Accounts tracker</a> shows the exact path for common sites. Changing the password alone doesn't always end stolen sessions.</li>
+    <li><b>Turn on 2FA</b> with an authenticator app or a passkey (avoid SMS where you can).</li>
+    <li>Check the account's <b>recovery email and phone number</b>, and remove anything that isn't yours.</li>
+    <li>Do the same for your <b>main email account</b>, then check its forwarding rules and filters. Attackers add these to secretly receive your reset emails.</li>
+    <li>Don't log in to anything important on the suspected computer until the <a href="/device">This computer</a> scans are clean.</li>
+  </ol>
+</section>
+
+<section class="card">
+  <h2>2 · Is this computer clean?</h2>
+  <ol>
+    {% if platform == 'linux' %}
+    <li>Install the scanners once: <code>sudo apt install clamav rkhunter chkrootkit lynis</code></li>
+    <li>Run the quick checks, then the <b>full antivirus scan</b> and the <b>root audit</b> on <a href="/device">This computer</a>.</li>
+    {% else %}
+    <li>Run the quick checks, then the <b>full antivirus scan</b> on <a href="/device">This computer</a> (Windows: start the console from an administrator terminal for complete results).</li>
+    {% endif %}
+    <li>Look hard at: programs reading browser files, unknown autostart entries, programs running from temporary folders or Downloads.</li>
+    <li>If anything is confirmed malicious: back up only your <em>documents</em> (not programs or browser profiles), reinstall the operating system
+      with disk encryption turned on, and change your passwords again from another device afterwards.</li>
+    <li>Think back: did you recently install cracked software, a game cheat or mod, a "free" tool from a video description, or paste a command a website told you to run? That's how most infostealers get in.</li>
+  </ol>
+</section>
+
+<section class="card">
+  <h2>3 · Use a password manager</h2>
+  <p>One strong master password you remember, and a unique generated password for everything else. Common choices are Bitwarden, 1Password, Proton Pass and KeePassXC.</p>
+  <ol>
+    <li><b>Master password:</b> use the manager's passphrase generator (5–6 random words). Never reuse it anywhere.</li>
+    <li><b>Keep an offline copy</b> of the master password and the manager's <b>recovery code</b> on paper, somewhere safe at home.</li>
+    <li><b>2FA for the password manager</b> itself: use an authenticator app that is <em>not</em> the password manager, or a hardware key. Otherwise losing one means losing both.</li>
+    <li>Lock the vault automatically (short timeout, unlock with biometrics) on every device that has it.</li>
+    <li>For extra safety you can keep the vault <b>only on your phone</b>. Malware on the computer can't read a vault that isn't there.
+      To log in on the computer without typing passwords there, prefer <b>passkeys</b> and choose "use a phone" when signing in.</li>
+    <li>Every few months, export an <em>encrypted</em> backup of the vault and keep it offline.</li>
+  </ol>
+</section>
+
+<section class="card">
+  <h2>4 · Moving every account</h2>
+  <p>Use the <a href="/accounts">Accounts tracker</a>. For each account: generate a new password in the manager → change it in the site's app or website →
+    log out all other sessions → turn on app-based 2FA or a passkey → tick the boxes. When everything is in the manager, delete the saved passwords
+    from your browsers and turn off "offer to save passwords".</p>
+</section>
+
+<section class="card">
+  <h2>5 · App-by-app settings</h2>
+  <div class="sites">
+  {% for domain, s in sites %}
+    {% set st = steps_for(domain) %}
+    <details class="site">
+      <summary><b>{{ s.name }}</b> <span class="chip">{{ s.category }}</span></summary>
+      <ul class="small">
+        <li><b>Password:</b> {{ st.password }}</li>
+        <li><b>Log out everywhere:</b> {{ st.sessions }}</li>
+        <li><b>2FA:</b> {{ st.twofa }} <span class="muted">(best: {{ st.best_2fa }})</span></li>
+      </ul>
+    </details>
+  {% endfor %}
+  </div>
+  <p class="muted small">Menus change over time. If a path has moved, search the app's settings for "password", "security" or "devices".</p>
+</section>
+
+<section class="card">
+  <h2>6 · Find out where your emails are used</h2>
+  <ul>
+    <li><a href="/identity">Breach check</a>: sites that leaked your address.</li>
+    <li><a href="/accounts">Accounts tracker</a>: sites found in browser passwords and sessions on this computer.</li>
+    <li>Your inbox is the best record. Search it for these and note the senders:<br>
+      <code>subject:(welcome OR verify OR "confirm your" OR "activate your")</code><br>
+      <code>"your account" OR "new sign-in" OR "password reset"</code></li>
+    <li>Going forward: use <b>email aliases</b> (SimpleLogin, addy.io, iCloud Hide My Email, Firefox Relay), a different one per site.
+      When one starts receiving spam, you know exactly which site leaked it. Several password managers can create them for you.</li>
+    <li>Delete accounts you no longer use. A dead account can't leak a reused password.</li>
+  </ul>
+</section>
+
+<section class="card">
+  <h2>7 · Habits that stop infostealers</h2>
+  <ul>
+    <li>No cracked software, keygens, game cheats or "free premium" apps. This is the number one way infostealers arrive.</li>
+    <li>Never paste commands into a terminal or the Windows Run box because a web page, "captcha" or chat message told you to.</li>
+    <li>Few browser extensions, only from the official store. Keep browsers and the OS updated (restart when asked).</li>
+    <li>Log out of important sites when finished, or use a separate browser profile just for them.</li>
+    <li>Weekly: run the quick checks here. Monthly: the full antivirus scan{{ ' and root audit' if platform == 'linux' }}, plus a glance at the Accounts tracker.</li>
+  </ul>
+</section>
+{% endblock %}

@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% import "macros.html" as m with context %}
+{% block title %}This computer · Security Console{% endblock %}
+{% block content %}
+<h1>This computer</h1>
+<p class="muted">Is this {{ 'Ubuntu' if platform == 'linux' else platform }} machine clean? Infostealers usually arrive with cracked software, fake game mods
+or cheats, or "copy this command to fix it" tricks. They grab browser data and leave within minutes, so a clean scan today does not prove
+nothing happened in the past. If you suspect an infection, follow the <a href="/playbook">playbook</a> and change passwords from another device.</p>
+<div class="row gap">
+  {{ m.run_button(['processes','persistence','secrets_at_rest','hardening','malware_quick'], 'Run quick device checks', '/device', True) }}
+</div>
+{% if platform == 'linux' %}
+<p class="note">Install the scanners once (in a terminal): <code>sudo apt install clamav rkhunter chkrootkit lynis</code></p>
+{% endif %}
+
+{% call(run) m.check_card('processes', '/device') %}
+  {% set conns = run.data.get('connections', []) %}
+  <details class="profile">
+    <summary>{{ conns|length }} active internet connection(s)</summary>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Program</th><th>Remote address</th><th></th></tr></thead>
+      <tbody>{% for c in conns|sort(attribute='process') %}<tr class="{{ 'row-bad' if c.suspicious }}"><td>{{ c.process }}<div class="muted small">{{ c.exe }}</div></td><td><code>{{ c.remote }}</code></td><td>{{ '⚠' if c.suspicious }}</td></tr>{% endfor %}</tbody>
+    </table></div>
+  </details>
+{% endcall %}
+
+{% call(run) m.check_card('persistence', '/device') %}
+  {% set items = run.data.get('items', []) %}
+  <details class="profile">
+    <summary>All {{ items|length }} autostart entries</summary>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Where</th><th>Name</th><th>Runs</th><th></th></tr></thead>
+      <tbody>{% for i in items %}<tr><td class="small">{{ i.where }}</td><td><b>{{ i.name }}</b></td><td class="small mono">{{ i.command[:220] }}</td><td>{{ m.badge(i.severity) }}</td></tr>{% endfor %}</tbody>
+    </table></div>
+  </details>
+{% endcall %}
+
+{% call(run) m.check_card('secrets_at_rest', '/device') %}{% endcall %}
+
+{% call(run) m.check_card('malware_quick', '/device') %}
+  {% set s = run.data.get('summary') %}
+  {% if s %}<p class="muted small">Scanned {{ s.get('Scanned files', '?') }} files · {{ s.get('Time', '') }} · signatures {{ run.data.get('signature_age_days') }} days old</p>{% endif %}
+  {% if run.data.get('scanned_paths') %}<p class="muted small">Folders: {{ run.data.scanned_paths|join(', ') }}</p>{% endif %}
+{% endcall %}
+
+{% call(run) m.check_card('malware_full', '/device') %}
+  {% set s = run.data.get('summary') %}
+  {% if s %}<p class="muted small">Scanned {{ s.get('Scanned files', '?') }} files · {{ s.get('Time', '') }}</p>{% endif %}
+{% endcall %}
+
+{% if checks['root_audit'].supported %}
+{% call(run) m.check_card('root_audit', '/device') %}
+  {% set ly = run.data.get('lynis') %}
+  {% if ly and ly.suggestions %}
+  <details class="profile">
+    <summary>All {{ ly.suggestions|length }} Lynis suggestions</summary>
+    <ul class="plain small">{% for t, i in ly.suggestions %}<li>{{ t }} <a href="https://cisofy.com/lynis/controls/{{ i }}/" target="_blank" rel="noopener noreferrer">[{{ i }}]</a></li>{% endfor %}</ul>
+  </details>
+  {% endif %}
+  {% if run.data.get('manual_command') %}<p class="muted small">Without the password dialog: <code>{{ run.data.manual_command }}</code>, then run again.</p>{% endif %}
+{% endcall %}
+{% endif %}
+
+{% call(run) m.check_card('hardening', '/device') %}
+  {% set l = run.data.get('listening', []) %}
+  {% if l %}
+  <details class="profile">
+    <summary>{{ l|length }} service(s) reachable from the network</summary>
+    <div class="table-wrap"><table><thead><tr><th>Program</th><th>Address</th><th>Port</th></tr></thead>
+    <tbody>{% for x in l %}<tr><td>{{ x.process }}</td><td><code>{{ x.address }}</code></td><td>{{ x.port }}</td></tr>{% endfor %}</tbody></table></div>
+  </details>
+  {% endif %}
+{% endcall %}
+{% endblock %}

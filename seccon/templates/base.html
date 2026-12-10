@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Security Console{% endblock %}</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body data-running="{{ jobs.running|length }}" data-finished="{{ jobs.finished }}">
+<div class="layout">
+  <nav class="side">
+    <div class="brand"><span class="shield" aria-hidden="true"></span>Security Console</div>
+    <a href="/" class="{{ 'on' if page == 'overview' }}">Overview</a>
+    <a href="/identity" class="{{ 'on' if page == 'identity' }}">Identity &amp; breaches</a>
+    <a href="/browsers" class="{{ 'on' if page == 'browsers' }}">Browsers &amp; sessions</a>
+    <a href="/device" class="{{ 'on' if page == 'device' }}">This computer</a>
+    <a href="/accounts" class="{{ 'on' if page == 'accounts' }}">Accounts tracker</a>
+    <a href="/playbook" class="{{ 'on' if page == 'playbook' }}">Playbook</a>
+    <a href="/settings" class="{{ 'on' if page == 'settings' }}">Settings</a>
+    <div class="side-foot">
+      <div class="phone-rule">This console <strong>never asks for passwords</strong>. Make account changes in the apps themselves, ideally on your phone.</div>
+      <div class="muted small">Local only · {{ platform }} · v{{ version }}</div>
+    </div>
+  </nav>
+  <main>
+    <div id="jobbar" class="jobbar{{ '' if jobs.running else ' hidden' }}" role="status" aria-live="polite">
+      <span class="spinner" aria-hidden="true"></span>
+      <span>Running: <span id="jobnames">{% for j in jobs.running %}{{ j.name }}{{ ', ' if not loop.last }}{% endfor %}</span></span>
+    </div>
+    {% if msg %}<div class="flash">{{ msg }}</div>{% endif %}
+    {% block content %}{% endblock %}
+  </main>
+</div>
+</body>
+</html>

@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Settings · Security Console{% endblock %}
+{% block content %}
+<h1>Settings</h1>
+
+<section class="card">
+  <h2>Your email addresses</h2>
+  <p class="muted small">Used only for the breach check. They're sent over HTTPS to the breach provider (HIBP or XposedOrNot) and nowhere else.</p>
+  <form method="post" action="/settings/emails">
+    <textarea name="emails" rows="4" placeholder="one per line" aria-label="Email addresses">{{ emails|join('\n') }}</textarea>
+    <input type="hidden" name="next" value="/settings">
+    <button class="btn primary">Save emails</button>
+  </form>
+</section>
+
+<section class="card">
+  <h2>Have I Been Pwned API key <span class="muted small">(optional)</span></h2>
+  <p class="muted small">This is an API key from haveibeenpwned.com/API/Key, <b>not a password</b>. It's stored in your OS keyring
+    (GNOME Keyring / Windows Credential Manager), never in a file or the git repo. Without a usable key the free XposedOrNot database is used.</p>
+  <div class="kv">
+    <div><span>Key</span><b>{{ 'set (' ~ key_source ~ ')' if has_key else 'not set' }}</b></div>
+    {% if sub %}
+      {% if sub.active %}
+      <div><span>Subscription</span><b>{{ sub.sub.SubscriptionName }} · paid until {{ (sub.sub.SubscribedUntil or '')|day }}</b></div>
+      <div><span>Stealer logs</span><b>{{ 'included' if sub.sub.IncludesStealerLogs else 'not included' }}</b></div>
+      {% else %}
+      <div><span>Status</span><b>not usable: {{ sub.problem }}</b></div>
+      {% endif %}
+    {% endif %}
+  </div>
+  <form method="post" action="/settings/hibp-key" class="row gap wrap">
+    <input type="password" name="key" autocomplete="off" placeholder="32-character API key" aria-label="HIBP API key" class="grow">
+    <button class="btn">Save key</button>
+  </form>
+  {% if has_key and key_source == 'OS keyring' %}
+  <form method="post" action="/settings/hibp-key/delete" class="inline"><button class="btn">Remove key</button></form>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h2>Extra folders for the quick antivirus scan</h2>
+  <form method="post" action="/settings/paths">
+    <textarea name="paths" rows="3" placeholder="one folder per line, e.g. ~/Games" aria-label="Extra scan folders">{{ extra_paths|join('\n') }}</textarea>
+    <button class="btn">Save folders</button>
+  </form>
+</section>
+
+<section class="card">
+  <h2>What stays on this computer</h2>
+  <ul class="small">
+    <li><b>Your data folder:</b> <code>{{ data_path }}</code>. It holds your emails, scan history and the accounts tracker. It's outside the git repo, and only your user can read it.</li>
+    <li><b>HIBP key:</b> in the OS keyring.</li>
+    <li><b>Sent over the internet:</b> only your email addresses, to the breach provider. Nothing else leaves this computer.</li>
+    <li><b>Never read:</b> cookie values, saved passwords, card numbers. Only counts, site names and usernames.</li>
+    <li><b>Never stored:</b> any password. Password changes happen in the sites' own apps, never here.</li>
+  </ul>
+</section>
+{% endblock %}

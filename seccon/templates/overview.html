@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% import "macros.html" as m with context %}
+{% block title %}Overview · Security Console{% endblock %}
+{% block content %}
+<section class="hero">
+  <div class="score {{ 'score-none' if summary.score is none else ('score-good' if summary.score >= 85 else 'score-mid' if summary.score >= 60 else 'score-bad') }}">
+    <div class="score-num">{{ '–' if summary.score is none else summary.score }}</div>
+    <div class="score-label">{{ summary.grade }}</div>
+  </div>
+  <div class="hero-text">
+    <h1>Your security at a glance</h1>
+    <p class="muted">Quick checks take under a minute. The full antivirus scan and the root audit are on
+      <a href="/device">This computer</a> because they take longer.</p>
+    <div class="counts">
+      {% for s in ['critical','high','medium','low'] %}
+      <span class="count sev-{{ s }}"><b>{{ summary.counts[s] }}</b> {{ s }}</span>
+      {% endfor %}
+    </div>
+    <div class="row gap">
+      {{ m.run_button(quick_ids, 'Run all quick checks', '/', True) }}
+      {% if not has_emails %}<a class="btn" href="/settings">Add your emails →</a>{% endif %}
+      <a class="btn" href="/playbook">Open the playbook</a>
+    </div>
+  </div>
+</section>
+
+<section class="tiles">
+  {% for cat, label in categories.items() %}
+  {% set c = summary.per_cat[cat] %}
+  <a class="tile" href="{{ cat_pages[cat] }}">
+    <h3>{{ label }}</h3>
+    <div class="tile-counts">
+      {% set issues = c.counts.critical + c.counts.high + c.counts.medium %}
+      {% if c.run == 0 %}<span class="muted">Not scanned</span>
+      {% elif issues == 0 %}<span class="ok-text">No serious issues</span>
+      {% else %}
+        {% for s in ['critical','high','medium'] %}{% if c.counts[s] %}<span class="badge sev-{{ s }}">{{ c.counts[s] }} {{ s }}</span> {% endif %}{% endfor %}
+      {% endif %}
+    </div>
+    <div class="muted small">{{ c.run }}/{{ c.total }} checks run · {{ c.last|ago if c.last else 'never' }}</div>
+  </a>
+  {% endfor %}
+</section>
+
+<section class="card">
+  <header class="card-h"><div><h2>Do these first</h2><p class="muted">The most important findings across all checks. Click one for the steps.</p></div></header>
+  {% set top = summary.top %}
+  {% if top %}
+  <ul class="findings">
+    {% for f in top %}
+    <li class="finding sev-border-{{ f.severity }}">
+      <details>
+        <summary>{{ m.badge(f.severity) }} <span class="f-title">{{ f.title }}</span> <a class="muted small" href="{{ f.page }}#{{ f.check }}">{{ f.check_name }} →</a></summary>
+        <div class="f-body">
+          {% if f.detail %}<p class="pre">{{ f.detail }}</p>{% endif %}
+          {% if f.recommendation %}<div class="todo"><strong>What to do</strong><p class="pre">{{ f.recommendation }}</p></div>{% endif %}
+        </div>
+      </details>
+    </li>
+    {% endfor %}
+  </ul>
+  {% if summary.more > 0 %}<p class="muted small">+ {{ summary.more }} more on the individual pages.</p>{% endif %}
+  {% elif summary.score is none %}
+  <p class="muted">Nothing scanned yet. Click <b>Run all quick checks</b>.</p>
+  {% else %}
+  <p class="ok-text">Nothing urgent. 🎉 Keep running the checks weekly.</p>
+  {% endif %}
+</section>
+{% endblock %}

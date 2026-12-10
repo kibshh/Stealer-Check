@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% import "macros.html" as m with context %}
+{% block title %}Identity · Security Console{% endblock %}
+{% block content %}
+<h1>Identity &amp; breaches</h1>
+<p class="muted">Where your email addresses showed up in data leaks. A breach tells you which site leaked, so you
+know which passwords to change. Every breached site is added to the
+<a href="/accounts">Accounts tracker</a> automatically.</p>
+
+<section class="card">
+  <header class="card-h"><div><h2>Breach data provider</h2></div></header>
+  {% if sub and sub.has_key and sub.active %}
+    {% set s = sub.sub %}
+    <div class="kv">
+      <div><span>Using</span><b>Have I Been Pwned <span class="badge sev-ok">subscribed</span></b></div>
+      <div><span>Plan</span><b>{{ s.SubscriptionName or '?' }}</b></div>
+      <div><span>Paid until</span><b>{{ (s.SubscribedUntil or '')|day }}</b></div>
+      <div><span>Infostealer-log search</span><b>{{ 'included' if s.IncludesStealerLogs else 'not in this plan' }}</b></div>
+      <div><span>Rate limit</span><b>{{ s.Rpm or '?' }} lookups/min</b></div>
+    </div>
+    <p class="muted small">When you've checked all your emails, the breach check below tells you that you can cancel. After the paid-until date this console switches to the free provider by itself.</p>
+  {% elif sub and sub.has_key %}
+    <div class="kv">
+      <div><span>Using</span><b>XposedOrNot (free) — HIBP key not usable</b></div>
+      <div><span>Reason</span><b>{{ sub.problem }}</b></div>
+    </div>
+    <p class="muted small">If you cancelled on purpose, remove the key in <a href="/settings">Settings</a>.</p>
+  {% else %}
+    <div class="kv">
+      <div><span>Using</span><b>XposedOrNot (free)</b></div>
+      <div><span>Have I Been Pwned</span><b>not subscribed</b></div>
+    </div>
+    <p class="muted small">Optional: buy one month of an HIBP API key (choose a plan that includes <em>stealer logs</em> — that shows accounts whose logins were captured by malware),
+      paste it in <a href="/settings">Settings</a>, run the check, then cancel.</p>
+  {% endif %}
+</section>
+
+{% if not emails %}
+<div class="flash">Add your email addresses in <a href="/settings">Settings</a> first.</div>
+{% endif %}
+
+{% call(run) m.check_card('breaches', '/identity') %}
+  {% for email, e in run.data.get('emails', {}).items() %}
+  <h3>{{ email }} <span class="muted small">— {{ e.breaches|length }} breach(es){% if e.stealer_domains %}, {{ e.stealer_domains|length }} stealer-log site(s){% endif %}</span></h3>
+  {% if e.stealer_domains %}
+  <p class="alert">Found in infostealer logs for: {{ e.stealer_domains|join(', ') }}</p>
+  {% endif %}
+  {% if e.breaches %}
+  <div class="table-wrap"><table>
+    <thead><tr><th>Breach</th><th>Year</th><th>Site</th><th>What leaked</th></tr></thead>
+    <tbody>
+    {% for b in e.breaches %}
+      <tr>
+        <td><b>{{ b.name }}</b>{% if b.stealer_log %} <span class="badge sev-critical">stealer log</span>{% endif %}</td>
+        <td>{{ b.date[:4] }}</td>
+        <td>{{ b.domain or '—' }}</td>
+        <td class="small">{% for d in b.data %}<span class="chip{{ ' chip-bad' if 'assword' in d }}">{{ d }}</span>{% endfor %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% endif %}
+  {% endfor %}
+  <p class="muted small">Source: {{ run.data.get('provider', '?') }}. Free alerts for future breaches: register each address at
+    <a href="https://haveibeenpwned.com/NotifyMe" target="_blank" rel="noopener noreferrer">haveibeenpwned.com/NotifyMe</a>.</p>
+{% endcall %}
+{% endblock %}

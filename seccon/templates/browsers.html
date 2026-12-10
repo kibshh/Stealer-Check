@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% import "macros.html" as m with context %}
+{% block title %}Browsers · Security Console{% endblock %}
+{% block content %}
+<h1>Browsers &amp; sessions</h1>
+<p class="muted">A <em>session cookie</em> is what keeps you logged in. Malware (an "infostealer") that copies it is logged in as you,
+without your password or 2FA. This page shows which sessions exist, so you know which accounts to log out everywhere,
+and what else a stealer would find in your browsers.</p>
+<div class="row gap">{{ m.run_button(['browser_sessions','browser_saved','browser_extensions'], 'Run all browser checks', '/browsers', True) }}</div>
+
+{% call(run) m.check_card('browser_sessions', '/browsers') %}
+  {% for p in run.data.get('profiles', []) %}
+  <details class="profile" {{ 'open' if loop.first }}>
+    <summary><b>{{ p.label }}</b> <span class="muted small">— logged in on {{ p.sessions|length }} site(s), {{ p.total_cookies }} cookies total</span></summary>
+    {% if p.sessions %}
+    <div class="table-wrap"><table>
+      <thead><tr><th>Site</th><th>Confidence</th><th>Session lasts</th><th>Last used</th><th>Log out everywhere</th></tr></thead>
+      <tbody>
+      {% for s in p.sessions %}
+        <tr>
+          <td><b>{{ s.name }}</b>{% if s.name != s.site %}<div class="muted small">{{ s.site }}</div>{% endif %}</td>
+          <td><span class="chip{{ ' chip-strong' if s.confidence == 'known' }}">{{ s.confidence }}</span></td>
+          <td>{% if s.days_left > 0 %}{{ s.days_left }} more days{% else %}until browser closes{% endif %}</td>
+          <td class="small">{{ s.last_used|ago }}</td>
+          <td class="small">{{ steps_for(s.site).sessions }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+    {% endif %}
+  </details>
+  {% endfor %}
+  <p class="muted small">“known” = a recognised login cookie for that site. “likely” = a long-lived cookie whose name looks like a login.
+    Cookie values are never read.</p>
+{% endcall %}
+
+{% call(run) m.check_card('browser_saved', '/browsers') %}
+  <div class="table-wrap"><table>
+    <thead><tr><th>Profile</th><th>Saved passwords</th><th>Saved cards</th><th>Offers to save passwords</th></tr></thead>
+    <tbody>
+    {% for p in run.data.get('profiles', []) %}
+      <tr>
+        <td><b>{{ p.label }}</b></td>
+        <td>{% if p.logins %}<span class="badge sev-high">{{ p.logins|length }}</span>{% else %}0{% endif %}</td>
+        <td>{% if p.cards %}<span class="badge sev-high">{{ p.cards }}</span>{% else %}0{% endif %}</td>
+        <td>{{ 'yes — turn off' if p.saving_enabled else 'no ✓' }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% for p in run.data.get('profiles', []) if p.logins %}
+  <details class="profile">
+    <summary>{{ p.label }}: sites with saved passwords</summary>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Site</th><th>Username</th><th>Last used</th></tr></thead>
+      <tbody>{% for l in p.logins|sort(attribute='site') %}<tr><td>{{ l.site }}</td><td class="small">{{ l.username or '—' }}</td><td class="small">{{ l.last_used|day or '—' }}</td></tr>{% endfor %}</tbody>
+    </table></div>
+  </details>
+  {% endfor %}
+{% endcall %}
+
+{% call(run) m.check_card('browser_extensions', '/browsers') %}
+  {% for p in run.data.get('profiles', []) %}
+  <details class="profile">
+    <summary><b>{{ p.label }}</b> <span class="muted small">— {{ p.extensions|length }} extension(s)</span></summary>
+    {% if p.extensions %}
+    <div class="table-wrap"><table>
+      <thead><tr><th>Extension</th><th>Risk</th><th>Source</th><th>Can…</th></tr></thead>
+      <tbody>
+      {% for e in p.extensions %}
+        <tr class="{{ '' if e.enabled else 'dim' }}">
+          <td><b>{{ e.name }}</b> <span class="muted small">{{ e.version }}{{ '' if e.enabled else ' · disabled' }}</span></td>
+          <td>{{ m.badge(e.severity) }}</td>
+          <td class="small">{{ e.source }}</td>
+          <td class="small">{{ e.reasons|join('; ') or 'limited permissions' }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+    {% endif %}
+  </details>
+  {% endfor %}
+{% endcall %}
+{% endblock %}
