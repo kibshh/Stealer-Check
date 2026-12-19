@@ -9,15 +9,18 @@ A personal security dashboard that runs **only on your own computer** (Linux or 
 
 ## Start
 
-### Ubuntu / Linux
+### Linux
 ```bash
 python3 -m venv .venv
 .venv/bin/pip install -e .
 .venv/bin/seccon               # opens the dashboard in your browser
 ```
-Install the scanners once (optional but recommended):
+Install the scanners once (optional but recommended). The dashboard shows the exact command for your distribution; for example:
 ```bash
-sudo apt install clamav rkhunter chkrootkit lynis
+sudo apt install clamav rkhunter chkrootkit lynis                 # Debian, Ubuntu, Mint
+sudo dnf install clamav clamav-update rkhunter chkrootkit lynis   # Fedora
+sudo pacman -S clamav rkhunter lynis                              # Arch (chkrootkit is in the AUR)
+sudo freshclam                                                    # download virus signatures once
 ```
 
 ### Windows
@@ -40,7 +43,7 @@ seccon scan --full   # also the full antivirus scan
 |---|---|---|
 | Code, templates, site instructions | this repository | yes |
 | Your emails, scan history, accounts tracker | `~/.local/share/seccon/` (Linux), `%LOCALAPPDATA%\seccon\` (Windows). Folder mode 700, files 600 | **never** (outside the repo; `.gitignore` also blocks `*.db`, `config.json`) |
-| HIBP API key | OS keyring (GNOME Keyring / Windows Credential Manager), or the `SECCON_HIBP_API_KEY` env var | **never** |
+| HIBP API key | OS keyring (GNOME Keyring or KWallet on Linux, Windows Credential Manager), or the `SECCON_HIBP_API_KEY` env var | **never** |
 | Root audit output (if you run it manually) | data folder, `root-audit.txt` | **never** |
 
 **Leaves the computer:** only your email addresses, sent over HTTPS to the breach provider. Nothing else.
@@ -75,6 +78,7 @@ seccon scan --full   # also the full antivirus scan
 
 ## Documentation
 
+- [`USAGE.md`](USAGE.md): how to use the dashboard, what to do first, and a routine for afterwards.
 - [`docs/READING_ORDER.md`](docs/READING_ORDER.md): the order in which to read the code, plus one doc per mechanism (server security, breach providers, cookie detection, heuristics, root audit, …).
 - [`ai/`](ai/): context for AI coding agents and new developers. [`CLAUDE.md`](CLAUDE.md) imports it automatically in Claude Code.
 
@@ -84,7 +88,7 @@ Create `seccon/checks/<name>.py` with a function decorated by `@register(...)` t
 
 ## Platform status
 
-Linux (Ubuntu 24.04) is tested. The Windows code paths (Defender, registry Run keys, scheduled tasks, firewall/UAC/BitLocker, Edge/Chrome paths, Authenticode checks) are written but **not yet tested on a real Windows machine**. Please report anything that errors. Errors show on the check's card and never break the console. macOS currently gets the breach and browser checks only.
+Linux is tested on Ubuntu 24.04. Everything OS- or distro-specific lives in platform adapters (`seccon/platforms/`, see [docs/platform-adapters.md](docs/platform-adapters.md)): Debian/Ubuntu family, Fedora/RHEL family, openSUSE and Arch, plus a generic Linux fallback that reports "unknown" instead of guessing. The non-Debian adapters have not been run on a real system yet. The Windows code paths (Defender, registry Run keys, scheduled tasks, firewall/UAC/BitLocker, Edge/Chrome paths, Authenticode checks) are written but **not yet tested on a real Windows machine**. Please report anything that errors. Errors show on the check's card and never break the console. macOS currently gets the breach and browser checks only.
 
 ## License
 

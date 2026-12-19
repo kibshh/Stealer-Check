@@ -3,14 +3,14 @@
 {% block title %}This computer · Security Console{% endblock %}
 {% block content %}
 <h1>This computer</h1>
-<p class="muted">Is this {{ 'Ubuntu' if platform == 'linux' else platform }} machine clean? Infostealers usually arrive with cracked software, fake game mods
+<p class="muted">Is this {{ os_name }} machine clean? Infostealers usually arrive with cracked software, fake game mods
 or cheats, or "copy this command to fix it" tricks. They grab browser data and leave within minutes, so a clean scan today does not prove
 nothing happened in the past. If you suspect an infection, follow the <a href="/playbook">playbook</a> and change passwords from another device.</p>
 <div class="row gap">
   {{ m.run_button(['processes','persistence','secrets_at_rest','hardening','malware_quick'], 'Run quick device checks', '/device', True) }}
 </div>
 {% if platform == 'linux' %}
-<p class="note">Install the scanners once (in a terminal): <code>sudo apt install clamav rkhunter chkrootkit lynis</code></p>
+<p class="note">Install the scanners once{% if scanner_install %} (in a terminal): <code>{{ scanner_install }}</code>{% else %}: ClamAV, rkhunter, chkrootkit and Lynis, with your distribution's package manager or software center.{% endif %}</p>
 {% endif %}
 
 {% call(run) m.check_card('processes', '/device') %}

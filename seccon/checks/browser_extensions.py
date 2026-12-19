@@ -5,12 +5,10 @@ cookies. Infostealers on Windows also force-install extensions through
 browser policies, so those are checked too."""
 from __future__ import annotations
 
-import json
 from pathlib import Path
 
 from ..browsers import Profile, chromium_prefs, discover, read_json
 from ..models import CheckResult
-from ..util import PLATFORM
 from . import register
 
 BROAD = {"<all_urls>", "*://*/*", "http://*/*", "https://*/*", "*://*/", "file:///*"}
@@ -164,56 +162,8 @@ def _firefox_extensions(profile: Profile) -> list[dict]:
 
 
 # ---- policies -------------------------------------------------------------------
-def _policy_findings(res: CheckResult) -> None:
-    forced: list[str] = []
-    if PLATFORM == "linux":
-        dirs = ["/etc/opt/chrome/policies/managed", "/etc/chromium/policies/managed",
-                "/etc/chromium-browser/policies/managed", "/etc/opt/edge/policies/managed",
-                "/etc/brave/policies/managed"]
-        for d in map(Path, dirs):
-            for f in (d.glob("*.json") if d.is_dir() else []):
-                pol = read_json(f)
-                for item in pol.get("ExtensionInstallForcelist", []):
-                    forced.append(f"{f}: {item}")
-                for ext_id, s in (pol.get("ExtensionSettings") or {}).items():
-                    if isinstance(s, dict) and s.get("installation_mode") in ("force_installed", "normal_installed"):
-                        forced.append(f"{f}: {ext_id}")
-        for f in map(Path, ["/etc/firefox/policies/policies.json", "/usr/lib/firefox/distribution/policies.json"]):
-            pol = read_json(f).get("policies", {})
-            for url in (pol.get("Extensions") or {}).get("Install", []):
-                forced.append(f"{f}: {url}")
-            for ext_id, s in (pol.get("ExtensionSettings") or {}).items():
-                if isinstance(s, dict) and s.get("installation_mode") in ("force_installed", "normal_installed"):
-                    forced.append(f"{f}: {ext_id}")
-    elif PLATFORM == "windows":
-        import winreg
-
-        keys = [r"Software\Policies\Google\Chrome", r"Software\Policies\Microsoft\Edge",
-                r"Software\Policies\BraveSoftware\Brave", r"Software\Policies\Chromium",
-                r"Software\Policies\Mozilla\Firefox"]
-        for hive, hname in ((winreg.HKEY_LOCAL_MACHINE, "HKLM"), (winreg.HKEY_CURRENT_USER, "HKCU")):
-            for base in keys:
-                for sub in ("ExtensionInstallForcelist", r"Extensions\Install"):
-                    try:
-                        with winreg.OpenKey(hive, base + "\\" + sub) as k:
-                            i = 0
-                            while True:
-                                try:
-                                    _, val, _ = winreg.EnumValue(k, i)
-                                except OSError:
-                                    break
-                                forced.append(f"{hname}\\{base}\\{sub}: {val}")
-                                i += 1
-                    except OSError:
-                        pass
-                try:
-                    with winreg.OpenKey(hive, base) as k:
-                        val, _ = winreg.QueryValueEx(k, "ExtensionSettings")
-                        for ext_id, s in json.loads(val).items():
-                            if isinstance(s, dict) and s.get("installation_mode") in ("force_installed", "normal_installed"):
-                                forced.append(f"{hname}\\{base}\\ExtensionSettings: {ext_id}")
-                except (OSError, ValueError):
-                    pass
+def _policy_findings(ctx, res: CheckResult) -> None:
+    forced = ctx.platform.forced_extension_policies()  # policy files (Linux) or registry (Windows)
     res.data["forced_extensions"] = forced
     if forced:
         res.add("high", f"{len(forced)} extension(s) force-installed by a browser policy",
@@ -255,5 +205,5 @@ def check(ctx) -> CheckResult:
                     "Fewer extensions = less risk. Keep only the ones you actively use (an ad blocker like uBlock Origin is fine).")
     if not profiles:
         res.message = "No Chrome, Edge, Brave or Firefox profiles found for this user."
-    _policy_findings(res)
+    _policy_findings(ctx, res)
     return res

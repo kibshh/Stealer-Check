@@ -6,6 +6,8 @@ from dataclasses import dataclass, field
 from typing import Callable
 
 from ..models import CheckResult
+from ..platforms import Platform
+from ..platforms import current as current_platform
 from ..storage import now_iso
 from ..util import PLATFORM
 
@@ -15,6 +17,8 @@ class Context:
     config: object
     store: object
     data_dir: object
+    # OS/distro adapter; checks use it for everything platform-specific (see seccon/platforms)
+    platform: Platform = field(default_factory=current_platform)
 
 
 @dataclass

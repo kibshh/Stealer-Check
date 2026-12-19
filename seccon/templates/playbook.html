@@ -25,7 +25,7 @@ in the site's own app or website. If this computer might be infected, do it <str
   <h2>2 · Is this computer clean?</h2>
   <ol>
     {% if platform == 'linux' %}
-    <li>Install the scanners once: <code>sudo apt install clamav rkhunter chkrootkit lynis</code></li>
+    <li>Install the scanners once{% if scanner_install %}: <code>{{ scanner_install }}</code>{% else %}: ClamAV, rkhunter, chkrootkit and Lynis, with your distribution's package manager or software center.{% endif %}</li>
     <li>Run the quick checks, then the <b>full antivirus scan</b> and the <b>root audit</b> on <a href="/device">This computer</a>.</li>
     {% else %}
     <li>Run the quick checks, then the <b>full antivirus scan</b> on <a href="/device">This computer</a> (Windows: start the console from an administrator terminal for complete results).</li>

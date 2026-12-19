@@ -1,6 +1,6 @@
 # Extension risk rating and policy detection
 
-**Code:** `seccon/checks/browser_extensions.py`
+**Code:** `seccon/checks/browser_extensions.py`; force-install policy locations from `Platform.forced_extension_policies()` (policy JSON files on Linux, registry on Windows)
 
 ## Collecting Chromium extensions
 1. `<profile>/Extensions/<id>/<version>/manifest.json`. When several version folders exist, the newest by mtime wins.

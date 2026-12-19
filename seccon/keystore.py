@@ -1,4 +1,4 @@
-"""The HIBP API key is kept in the OS keyring (GNOME Keyring / Windows
+"""The HIBP API key is kept in the OS keyring (Secret Service such as GNOME Keyring or KWallet / Windows
 Credential Manager / macOS Keychain), never in a file and never in the repo.
 SECCON_HIBP_API_KEY in the environment overrides it."""
 from __future__ import annotations

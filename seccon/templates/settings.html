@@ -16,7 +16,7 @@
 <section class="card">
   <h2>Have I Been Pwned API key <span class="muted small">(optional)</span></h2>
   <p class="muted small">This is an API key from haveibeenpwned.com/API/Key, <b>not a password</b>. It's stored in your OS keyring
-    (GNOME Keyring / Windows Credential Manager), never in a file or the git repo. Without a usable key the free XposedOrNot database is used.</p>
+    (e.g. GNOME Keyring, KDE Wallet or Windows Credential Manager), never in a file or the git repo. Without a usable key the free XposedOrNot database is used.</p>
   <div class="kv">
     <div><span>Key</span><b>{{ 'set (' ~ key_source ~ ')' if has_key else 'not set' }}</b></div>
     {% if sub %}

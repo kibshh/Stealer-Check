@@ -5,7 +5,6 @@
 """
 from __future__ import annotations
 
-import json
 import os
 from pathlib import Path
 
@@ -13,59 +12,11 @@ import psutil
 
 from ..browsers import BROWSER_EXES, chromium_roots, firefox_roots
 from ..models import CheckResult
-from ..util import HOME, PLATFORM, powershell
 from . import register
 
 SENSITIVE_FILES = {"cookies", "login data", "login data for account", "web data", "local state",
                    "cookies.sqlite", "logins.json", "key4.db", "formhistory.sqlite"}
 BAD_PORTS = {1337, 31337, 4444, 5555, 6666, 6667, 6697, 9001, 9030, 9050, 9150, 12345, 54321}
-
-
-def _suspicious_exe(exe: str) -> tuple[str, str] | None:
-    """Return (severity, reason) if the executable path looks like malware staging."""
-    if not exe:
-        return None
-    low = exe.lower().replace("\\", "/")
-    if PLATFORM == "linux":
-        deleted = low.endswith(" (deleted)")
-        if low.startswith(("/tmp/", "/var/tmp/", "/dev/shm/")):
-            return ("critical" if deleted else "high",
-                    "runs from a temporary folder" + (" and deleted its own file (malware trick)" if deleted else ""))
-        if low.startswith(str(HOME / "Downloads").lower() + "/"):
-            return ("medium", "runs directly from Downloads")
-        if deleted and low.startswith(("/usr/", "/opt/", "/snap/", "/lib/", "/bin/", "/sbin/")):
-            return ("outdated", "is still running an old version replaced by an update")
-        if deleted:
-            return ("high", "deleted its own program file while running")
-        return None
-    if PLATFORM == "windows":
-        if "/appdata/local/temp/" in low or "/windows/temp/" in low or "/users/public/" in low:
-            return ("high", "runs from a temporary or public folder")
-        if "/downloads/" in low:
-            return ("medium", "runs directly from Downloads")
-        if "/appdata/roaming/" in low or low.count("/") <= 3 and "/programdata/" in low:
-            return ("unsigned?", "runs from AppData\\Roaming or ProgramData")
-    return None
-
-
-def _windows_signatures(paths: list[str]) -> dict[str, str]:
-    if not paths:
-        return {}
-    ps_list = ",".join("'" + p.replace("'", "''") + "'" for p in paths[:60])
-    rc, out, _ = powershell(
-        f"@({ps_list}) | ForEach-Object {{ $s = Get-AuthenticodeSignature -FilePath $_; "
-        "[pscustomobject]@{Path=$_; Status=$s.Status.ToString(); Signer=$s.SignerCertificate.Subject} } | ConvertTo-Json -Compress",
-        timeout=120,
-    )
-    if rc != 0 or not out.strip():
-        return {}
-    try:
-        items = json.loads(out)
-    except ValueError:
-        return {}
-    if isinstance(items, dict):
-        items = [items]
-    return {i["Path"]: f"{i['Status']} {i.get('Signer') or ''}".strip() for i in items}
 
 
 def _browser_dirs() -> list[str]:
@@ -83,23 +34,18 @@ def check(ctx) -> CheckResult:
     readers: list[dict] = []
     procs: dict[int, dict] = {}
 
+    plat = ctx.platform
     for p in psutil.process_iter(["pid", "name", "exe", "username", "cmdline"]):
         info = p.info
-        exe = info.get("exe") or ""
-        if PLATFORM == "linux":
-            try:
-                exe = os.readlink(f"/proc/{info['pid']}/exe")  # keeps the " (deleted)" marker
-            except OSError:
-                pass
+        exe = plat.process_exe(info["pid"], info.get("exe") or "")
         name = info.get("name") or ""
         procs[info["pid"]] = {"name": name, "exe": exe}
         cmd = " ".join(info.get("cmdline") or [])[:300]
 
-        # fake kernel thread: "[kworker/0:1]" style name but backed by a real file
-        if PLATFORM == "linux" and exe and cmd.startswith("[") and cmd.rstrip().endswith("]"):
+        if plat.is_fake_kernel_thread(exe, cmd):
             flagged.append({"pid": info["pid"], "name": name, "exe": exe, "cmd": cmd, "severity": "critical",
                             "reason": "pretends to be a kernel thread"})
-        sus = _suspicious_exe(exe)
+        sus = plat.classify_exe(exe)
         if sus:
             flagged.append({"pid": info["pid"], "name": name, "exe": exe, "cmd": cmd, "severity": sus[0], "reason": sus[1]})
 
@@ -115,15 +61,8 @@ def check(ctx) -> CheckResult:
             if Path(low).name in SENSITIVE_FILES and any(low.startswith(d) for d in browser_dirs):
                 readers.append({"pid": info["pid"], "name": name, "exe": exe, "file": f.path})
 
-    # Windows: signature check for AppData/ProgramData programs
-    if PLATFORM == "windows":
-        unknown = [f for f in flagged if f["severity"] == "unsigned?"]
-        sigs = _windows_signatures(sorted({f["exe"] for f in unknown}))
-        for f in unknown:
-            sig = sigs.get(f["exe"], "")
-            f["signature"] = sig
-            f["severity"] = "low" if sig.startswith("Valid") else "high"
-            f["reason"] += " and is signed by " + sig.split("CN=")[-1].split(",")[0] if sig.startswith("Valid") else " and is NOT digitally signed"
+    # e.g. Windows: programs in AppData/ProgramData are rated by their digital signature
+    plat.review_unsigned(flagged)
 
     # connections
     conns = []

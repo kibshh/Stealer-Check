@@ -23,6 +23,12 @@ SECCON_DATA_DIR=/tmp/<scratch>/data .venv/bin/python -c "..."
 5. Put the parsing/heuristics in pure functions and test them in `tests/`.
 6. Write `docs/<mechanism>.md` and link it from `docs/READING_ORDER.md`.
 
+## Support another OS or Linux distribution
+1. New distro family: add `seccon/platforms/linux/<family>.py` (a `LinuxPlatform` subclass with `ids`, `install_prefix`, `upgrade_command` and the overrides it needs) and list it in `DISTROS` in `platforms/linux/__init__.py`.
+2. New capability a check needs: add a method with an "unknown" default to `platforms/base.py:Platform`, implement it per adapter, then call `ctx.platform.<method>()` from the check.
+3. Test parsers with sample command output and the selection in `tests/test_platforms.py`. Checks can be tested with a fake `Platform` subclass.
+Details: `docs/platform-adapters.md`.
+
 ## Add or correct a site (security steps, session cookies)
 Edit `SITES` in `seccon/sites.py`. Keys are registrable domains (`util.site_of`). `session_cookies` must be **names** of login cookies only. Menu paths drift over time, so keep them generic enough to survive that.
 

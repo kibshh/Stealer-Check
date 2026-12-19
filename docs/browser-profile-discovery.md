@@ -1,6 +1,6 @@
 # Browser profile discovery and read-only DB access
 
-**Code:** `seccon/browsers.py`
+**Code:** `seccon/browsers.py`; the per-OS folders come from the platform adapter (`chromium_roots()` / `firefox_roots()` in `seccon/platforms/*/base.py`)
 
 ## Chromium family (Chrome, Edge, Brave, Chromium)
 `chromium_roots()` lists each browser's "User Data" folder per OS:

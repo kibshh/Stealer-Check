@@ -24,6 +24,7 @@ from .config import Config, data_dir
 from .models import SEVERITIES, SEVERITY_COST, SEVERITY_RANK
 from .sites import CRITICAL_CATEGORIES, SITES, steps_for
 from .storage import Store
+from .platforms import current as current_platform
 from .util import PLATFORM
 
 HERE = Path(__file__).parent
@@ -150,6 +151,12 @@ def create_app(token: str) -> FastAPI:
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
     app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
     templates = Jinja2Templates(directory=HERE / "templates")
+    # page text that depends on the OS/distro comes from the platform adapter
+    plat = current_platform()
+    templates.env.globals.update(
+        os_name=plat.name,
+        scanner_install=plat.install_command("clamav", "rkhunter", "chkrootkit", "lynis"),
+    )
     templates.env.filters["ago"] = _ago
     templates.env.filters["day"] = _short_date
 

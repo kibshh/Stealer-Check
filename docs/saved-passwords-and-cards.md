@@ -3,7 +3,7 @@
 **Code:** `seccon/checks/browser_saved.py`
 
 ## Why
-A browser password store is the first thing an infostealer exfiltrates. On Windows, Chromium encrypts it with a DPAPI key the logged-in user can unlock. On Linux, the key comes from GNOME Keyring, which is unlocked at login. Either way, malware running as you can decrypt everything. Passwords belong in a dedicated password manager, so the browser stores should be **empty** and saving should be **off**.
+A browser password store is the first thing an infostealer exfiltrates. On Windows, Chromium encrypts it with a DPAPI key the logged-in user can unlock. On Linux, the key comes from the desktop keyring (GNOME Keyring or KWallet), which is unlocked at login. Either way, malware running as you can decrypt everything. Passwords belong in a dedicated password manager, so the browser stores should be **empty** and saving should be **off**.
 
 ## Chromium
 - `Login Data` and `Login Data For Account`:

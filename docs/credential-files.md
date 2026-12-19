@@ -1,6 +1,6 @@
 # Credential files on disk
 
-**Code:** `seccon/checks/secrets_at_rest.py`
+**Code:** `seccon/checks/secrets_at_rest.py`; app-data paths from `Platform.app_credential_paths()` in `seccon/platforms/`
 
 Infostealers don't stop at browsers. Their "grabbers" collect well-known files. This check only tests **existence** (`Path.exists()`), never contents, and says what to rotate if the machine was compromised.
 
@@ -12,7 +12,7 @@ Infostealers don't stop at browsers. Their "grabbers" collect well-known files. 
 | Docker, npm, PyPI, gcloud, gh CLI, kube config | low | tokens |
 | Telegram `tdata`, Discord `Local Storage`, Steam `loginusers.vdf` | low | session takeover without a password; the advice is the steps to terminate sessions |
 
-Windows variants (`%APPDATA%\Telegram Desktop\tdata`, `%APPDATA%\discord\…`, etc.) are added when `PLATFORM == "windows"`.
+Home-folder dotfiles (`HOME_TARGETS`) are checked on every OS. App data whose folder differs per OS (Telegram, Discord, FileZilla, Exodus, Electrum, Steam) comes from the adapter: `~/.local/share` and `~/.config` on Linux, `%APPDATA%` on Windows. Severity and advice for those stay in the check (`APP_TARGETS`), keyed by label.
 
 ## SSH keys without a passphrase
 For each file in `~/.ssh` whose first 80 bytes contain `PRIVATE KEY`:

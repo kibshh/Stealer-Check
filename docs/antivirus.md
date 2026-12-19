@@ -1,9 +1,9 @@
 # Antivirus: ClamAV (Linux) and Microsoft Defender (Windows)
 
-**Code:** `seccon/checks/malware.py`. Two registered checks: `malware_quick` (quick=True) and `malware_full` (quick=False).
+**Code:** `seccon/checks/malware.py` (findings) and `Platform.antivirus_scan()`: ClamAV in `seccon/platforms/linux/base.py`, Defender in `seccon/platforms/windows/base.py`. The adapter returns an `AntivirusReport` (issues, detections, data); the check rates detections the same way on every OS: PUA → medium, removed → high, otherwise critical. Two registered checks: `malware_quick` (quick=True) and `malware_full` (quick=False).
 
 ## Linux: ClamAV
-1. `clamscan` is missing → `skipped`, with a **medium** "No virus scanner installed" finding and `sudo apt install clamav`.
+1. `clamscan` is missing → `skipped`, with a **medium** "No virus scanner installed" finding and the install command for the detected package manager (`Platform.install_hint`), plus `sudo freshclam` for the first signature download.
 2. **Signature age:** the newest mtime of `/var/lib/clamav/{daily,main}.{cvd,cld}`. Missing means skipped, with the freshclam advice. Older than 3 days is a medium finding.
 3. **Targets**
    - quick: `~/Downloads`, `~/Desktop`, `~/.config/autostart`, `~/.local/bin`, `~/.local/share/applications`, `/tmp`, `/var/tmp`, `/dev/shm`, plus `extra_scan_paths` from Settings (only paths that exist)

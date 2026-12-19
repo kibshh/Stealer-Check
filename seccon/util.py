@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import os
 import re
 import shutil
@@ -57,6 +58,14 @@ def which(name: str) -> str | None:
 def env_path(var: str) -> Path | None:
     v = os.environ.get(var)
     return Path(v) if v else None
+
+
+def read_json(path: Path) -> dict:
+    """Parse a JSON file, returning {} if it's missing or invalid."""
+    try:
+        return json.loads(path.read_text(encoding="utf-8-sig"))
+    except (OSError, ValueError):
+        return {}
 
 
 # --- time helpers -------------------------------------------------------------

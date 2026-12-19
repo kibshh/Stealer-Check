@@ -44,7 +44,7 @@ def _rkhunter(sec: dict, res: CheckResult) -> list[str]:
         else:
             sev = "medium"
         res.add(sev, "rkhunter: " + w[:110], w,
-                "rkhunter has many false alarms on Ubuntu (e.g. files changed by updates). Search the exact warning text online; "
+                "rkhunter has many false alarms (often files changed by system updates). Search the exact warning text online; "
                 "after a system update you can refresh its baseline with: sudo rkhunter --propupd")
     return warnings
 
@@ -91,7 +91,6 @@ def check(ctx) -> CheckResult:
     res = CheckResult()
     fallback = Path(ctx.data_dir) / "root-audit.txt"
     manual_cmd = f"sudo sh {SCRIPT} > {fallback}"
-    install_cmd = "sudo apt install rkhunter chkrootkit lynis"
     output, source = "", ""
     if which("pkexec") and (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")):
         rc, out, err = run(["pkexec", "/bin/sh", str(SCRIPT)], timeout=45 * 60)
@@ -107,13 +106,13 @@ def check(ctx) -> CheckResult:
         res.status = "skipped"
         res.message = (res.message + " " if res.message else "") + "Needs root. Use the button again and enter your password, or run it in a terminal."
         res.add("info", "Root audit not run yet", f"Run in a terminal:\n{manual_cmd}\nthen run this check again.",
-                f"First install the tools if needed: {install_cmd}")
+                "If the tools aren't installed yet: " + ctx.platform.install_hint("rkhunter", "chkrootkit", "lynis"))
         return res
     res.data["source"] = source
     secs = _sections(output)
     missing = [n for n, s in secs.items() if s["missing"]]
     if missing:
-        res.add("low", "Not installed: " + ", ".join(missing), "", f"Install with: {install_cmd}")
+        res.add("low", "Not installed: " + ", ".join(missing), "", ctx.platform.install_hint(*missing))
     if "rkhunter" in secs and not secs["rkhunter"]["missing"]:
         res.data["rkhunter"] = _rkhunter(secs["rkhunter"], res)
     if "chkrootkit" in secs and not secs["chkrootkit"]["missing"]:

@@ -6,52 +6,51 @@ from __future__ import annotations
 from pathlib import Path
 
 from ..models import CheckResult
-from ..util import HOME, PLATFORM, env_path, run, which
+from ..util import HOME, run, which
 from . import register
 
 
-def _targets() -> list[tuple[str, Path, str, str]]:
+ROTATE = ("If this computer was ever infected, revoke/regenerate this token on the service's website (do it from the phone) "
+          "and log in again.")
+WALLET = "Crypto wallets are prime targets; use a hardware wallet or keep wallet apps on the phone."
+
+# Dotfiles in the home folder: the same relative path on every OS.
+HOME_TARGETS = [
+    ("Git credentials in plain text", HOME / ".git-credentials", "high",
+     "This file stores tokens unencrypted. Revoke the tokens on GitHub/GitLab (from the phone), delete the file and use `gh auth login` or SSH keys with a passphrase."),
+    (".netrc passwords in plain text", HOME / ".netrc", "high", "Plaintext passwords. Remove what you don't need and rotate those credentials."),
+    ("AWS credentials", HOME / ".aws" / "credentials", "medium", ROTATE),
+    ("Docker registry login", HOME / ".docker" / "config.json", "low", ROTATE),
+    ("npm token", HOME / ".npmrc", "low", ROTATE),
+    ("PyPI token", HOME / ".pypirc", "low", ROTATE),
+    ("Google Cloud credentials", HOME / ".config" / "gcloud" / "credentials.db", "low", ROTATE),
+    ("GitHub CLI token", HOME / ".config" / "gh" / "hosts.yml", "low", ROTATE),
+    ("Kubernetes config", HOME / ".kube" / "config", "low", ROTATE),
+    ("Ethereum keystore", HOME / ".ethereum" / "keystore", "high", WALLET),
+    ("Bitcoin wallet", HOME / ".bitcoin" / "wallet.dat", "high", WALLET),
+]
+
+# App data whose location differs per OS: the platform adapter supplies the paths
+# (Platform.app_credential_paths), this table the severity and advice.
+APP_TARGETS = {
+    "FileZilla saved servers (plaintext passwords)": ("high", "FileZilla stores passwords readably. Move them to your password manager and clear them in FileZilla."),
+    "Electrum wallet": ("high", WALLET),
+    "Exodus wallet": ("high", WALLET),
+    "Telegram Desktop session": ("low", "Stealers copy this folder to take over Telegram. On the phone: Telegram → Settings → Devices → "
+                                        "Terminate all other sessions, and set a 2-step verification password."),
+    "Discord desktop session": ("low", "Stealers take the Discord token from here. On the phone: change the Discord password (kills tokens) "
+                                       "and log out all devices."),
+    "Steam session": ("low", "On the phone: Steam Guard → Deauthorize all other devices."),
+}
+
+
+def _targets(platform) -> list[tuple[str, Path, str, str]]:
     """(label, path, severity-if-present, advice)"""
-    rotate = "If this computer was ever infected, revoke/regenerate this token on the service's website (do it from the phone) and log in again."
-    t = [
-        ("Git credentials in plain text", HOME / ".git-credentials", "high",
-         "This file stores tokens unencrypted. Revoke the tokens on GitHub/GitLab (from the phone), delete the file and use `gh auth login` or SSH keys with a passphrase."),
-        (".netrc passwords in plain text", HOME / ".netrc", "high", "Plaintext passwords. Remove what you don't need and rotate those credentials."),
-        ("AWS credentials", HOME / ".aws" / "credentials", "medium", rotate),
-        ("Docker registry login", HOME / ".docker" / "config.json", "low", rotate),
-        ("npm token", HOME / ".npmrc", "low", rotate),
-        ("PyPI token", HOME / ".pypirc", "low", rotate),
-        ("Google Cloud credentials", HOME / ".config" / "gcloud" / "credentials.db", "low", rotate),
-        ("GitHub CLI token", HOME / ".config" / "gh" / "hosts.yml", "low", rotate),
-        ("Kubernetes config", HOME / ".kube" / "config", "low", rotate),
-        ("FileZilla saved servers (plaintext passwords)", HOME / ".config" / "filezilla" / "sitemanager.xml", "high",
-         "FileZilla stores passwords readably. Move them to your password manager and clear them in FileZilla."),
-        ("Electrum wallet", HOME / ".electrum" / "wallets", "high", "Crypto wallets are prime targets; use a hardware wallet or keep wallet apps on the phone."),
-        ("Ethereum keystore", HOME / ".ethereum" / "keystore", "high", "Crypto wallets are prime targets."),
-        ("Bitcoin wallet", HOME / ".bitcoin" / "wallet.dat", "high", "Crypto wallets are prime targets."),
-        ("Exodus wallet", HOME / ".config" / "Exodus", "high", "Crypto wallets are prime targets."),
-        ("Telegram Desktop session", HOME / ".local" / "share" / "TelegramDesktop" / "tdata", "low",
-         "Stealers copy this folder to take over Telegram. On the phone: Telegram → Settings → Devices → Terminate all other sessions, and set a 2-step verification password."),
-        ("Discord desktop session", HOME / ".config" / "discord" / "Local Storage", "low",
-         "Stealers take the Discord token from here. On the phone: change the Discord password (kills tokens) and log out all devices."),
-        ("Steam session", HOME / ".steam" / "steam" / "config" / "loginusers.vdf", "low", "On the phone: Steam Guard → Deauthorize all other devices."),
-    ]
-    if PLATFORM == "windows":
-        roaming = env_path("APPDATA") or HOME / "AppData" / "Roaming"
-        t += [
-            ("Telegram Desktop session", roaming / "Telegram Desktop" / "tdata", "low",
-             "Stealers copy this folder to take over Telegram. On the phone: Telegram → Settings → Devices → Terminate all other sessions."),
-            ("Discord desktop session", roaming / "discord" / "Local Storage", "low",
-             "On the phone: change the Discord password and log out all devices."),
-            ("FileZilla saved servers (plaintext passwords)", roaming / "FileZilla" / "sitemanager.xml", "high", "Move them to your password manager."),
-            ("Exodus wallet", roaming / "Exodus", "high", "Crypto wallets are prime targets."),
-            ("Electrum wallet", roaming / "Electrum" / "wallets", "high", "Crypto wallets are prime targets."),
-            ("Steam session", Path("C:/Program Files (x86)/Steam/config/loginusers.vdf"), "low", "On the phone: Steam Guard → Deauthorize all other devices."),
-        ]
-    return t
+    app = [(label, path, *APP_TARGETS[label]) for label, path in platform.app_credential_paths()]
+    return HOME_TARGETS + app
 
 
-def _ssh_keys(res: CheckResult) -> list[dict]:
+def _ssh_keys(res: CheckResult, platform) -> list[dict]:
     out = []
     ssh = HOME / ".ssh"
     if not ssh.is_dir():
@@ -79,7 +78,7 @@ def _ssh_keys(res: CheckResult) -> list[dict]:
                     "Infostealers copy ~/.ssh. Without a passphrase the key works immediately for the attacker.",
                     f"Add a passphrase: ssh-keygen -p -f {f}  (store the passphrase in your password manager). "
                     "If this PC may have been infected, also replace the key on GitHub/servers.")
-    if PLATFORM != "windows":
+    if platform.has_unix_permissions:
         mode = ssh.stat().st_mode & 0o777
         if mode & 0o077:
             res.add("low", "~/.ssh folder is readable by other users", f"Permissions: {oct(mode)}", "Run: chmod 700 ~/.ssh")
@@ -92,13 +91,13 @@ def check(ctx) -> CheckResult:
     res = CheckResult()
     present = []
     seen = set()
-    for label, path, sev, advice in _targets():
+    for label, path, sev, advice in _targets(ctx.platform):
         if path.exists() and str(path) not in seen:
             seen.add(str(path))
             present.append({"label": label, "path": str(path), "severity": sev})
             res.add(sev, f"{label} found", str(path), advice)
     res.data["files"] = present
-    res.data["ssh_keys"] = _ssh_keys(res)
+    res.data["ssh_keys"] = _ssh_keys(res, ctx.platform)
     if not present and not res.data["ssh_keys"]:
         res.add("info", "No common credential files found", "")
     return res

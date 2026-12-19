@@ -13,6 +13,7 @@ Follow this order. Each step lists the code file and the doc that explains its n
 | `seccon/checks/__init__.py` | [check-framework.md](check-framework.md) | Registry, `run_check`, how errors are contained. |
 | `seccon/storage.py`, `seccon/config.py`, `seccon/keystore.py` | [data-storage-and-locality.md](data-storage-and-locality.md) | Where every piece of data lives, and why none of it is in git. |
 | `seccon/util.py` | — | `run()`, `PLATFORM`, time converters, `site_of()`, `suspicious_reasons()`. |
+| `seccon/platforms/` (`base.py` first, then `linux/base.py` and one distro module) | [platform-adapters.md](platform-adapters.md) | Everything OS- or distro-specific. Checks only call `ctx.platform`. |
 
 ## 3. The web layer (20 min)
 | Read | Then |
@@ -48,4 +49,5 @@ Then open `templates/browsers.html` to see how `run.data` becomes tables.
 
 ## 7. Tests and conventions
 - `tests/test_parsing.py`: what's covered (pure parsers and heuristics).
+- `tests/test_platforms.py`: adapter selection, distro parsers, and checks driven by a fake adapter.
 - `ai/conventions.md`, `ai/workflows.md`, `ai/gotchas.md`: before you change anything.

@@ -20,9 +20,9 @@ It's meant to be usable by anyone who clones the repo, on Linux or Windows. Don'
 3. **Local only.** Bind `127.0.0.1`, keep the token/Host/Origin guard, add no CDN, telemetry or external fonts. The only outbound traffic is email addresses sent to the breach provider.
 4. **Personal data never enters the repo.** It lives in the OS user-data dir (`seccon.config.data_dir()`).
 5. **Read-only towards the system.** Checks observe and never "fix" anything automatically. Remediation is text for the user.
-6. **Cross-platform:** guard platform code with `util.PLATFORM`. A check that can't run returns `status="skipped"` and must never crash.
+6. **Cross-platform:** OS- and distro-specific code lives only in `seccon/platforms/` (one module per OS / distro family); checks use `ctx.platform`. A check that can't run returns `status="skipped"` and must never crash.
 
 ## Status
-- Linux (Ubuntu 24.04): tested end to end.
+- Linux: tested end to end on Ubuntu 24.04 (Debian adapter). The Fedora, openSUSE and Arch adapters in `seccon/platforms/linux/` are untested on real systems.
 - Windows: code paths written (Defender, registry, scheduled tasks, Authenticode, firewall, UAC, BitLocker) but **not yet run on real Windows**.
 - macOS: only the breach and browser checks.

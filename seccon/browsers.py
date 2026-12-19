@@ -3,12 +3,11 @@ databases strictly read-only (immutable, no locks, no writes)."""
 from __future__ import annotations
 
 import configparser
-import json
 import sqlite3
 from dataclasses import dataclass
 from pathlib import Path
 
-from .util import HOME, PLATFORM, env_path
+from .util import read_json  # noqa: F401  (re-exported for the checks)
 
 CHROMIUM_EXES = {
     "chrome", "chrome.exe", "google-chrome", "chromium", "chromium-browser", "chromium.exe",
@@ -32,52 +31,14 @@ class Profile:
 
 
 def chromium_roots() -> list[tuple[str, Path]]:
-    if PLATFORM == "windows":
-        local = env_path("LOCALAPPDATA") or HOME / "AppData" / "Local"
-        return [
-            ("Chrome", local / "Google" / "Chrome" / "User Data"),
-            ("Edge", local / "Microsoft" / "Edge" / "User Data"),
-            ("Brave", local / "BraveSoftware" / "Brave-Browser" / "User Data"),
-            ("Chromium", local / "Chromium" / "User Data"),
-        ]
-    if PLATFORM == "macos":
-        sup = HOME / "Library" / "Application Support"
-        return [
-            ("Chrome", sup / "Google" / "Chrome"),
-            ("Edge", sup / "Microsoft Edge"),
-            ("Brave", sup / "BraveSoftware" / "Brave-Browser"),
-            ("Chromium", sup / "Chromium"),
-        ]
-    cfg = HOME / ".config"
-    return [
-        ("Chrome", cfg / "google-chrome"),
-        ("Edge", cfg / "microsoft-edge"),
-        ("Brave", cfg / "BraveSoftware" / "Brave-Browser"),
-        ("Chromium", cfg / "chromium"),
-        ("Chromium", HOME / "snap" / "chromium" / "common" / "chromium"),
-        ("Chrome", HOME / ".var" / "app" / "com.google.Chrome" / "config" / "google-chrome"),
-        ("Edge", HOME / ".var" / "app" / "com.microsoft.Edge" / "config" / "microsoft-edge"),
-    ]
+    """(browser, user-data folder) for this OS; the locations live in the platform adapter."""
+    from .platforms import current
+    return current().chromium_roots()
 
 
 def firefox_roots() -> list[Path]:
-    if PLATFORM == "windows":
-        roaming = env_path("APPDATA") or HOME / "AppData" / "Roaming"
-        return [roaming / "Mozilla" / "Firefox"]
-    if PLATFORM == "macos":
-        return [HOME / "Library" / "Application Support" / "Firefox"]
-    return [
-        HOME / ".mozilla" / "firefox",
-        HOME / "snap" / "firefox" / "common" / ".mozilla" / "firefox",  # Ubuntu default (snap)
-        HOME / ".var" / "app" / "org.mozilla.firefox" / ".mozilla" / "firefox",  # flatpak
-    ]
-
-
-def read_json(path: Path) -> dict:
-    try:
-        return json.loads(path.read_text(encoding="utf-8-sig"))
-    except (OSError, ValueError):
-        return {}
+    from .platforms import current
+    return current().firefox_roots()
 
 
 def discover() -> list[Profile]:

@@ -17,6 +17,7 @@
 - Signature: `@register(id, name, category, description, platforms=..., quick=..., network=..., long=...)` on `def check(ctx) -> CheckResult`.
 - A missing tool or unsupported situation gives `res.status = "skipped"` plus `res.message`, and may still add a finding that explains how to install it.
 - Never raise for expected conditions. Unexpected exceptions are caught by `run_check`, but they show up as an error on the card.
+- **Checks are OS-neutral.** No `PLATFORM` branches, `winreg`, PowerShell, package managers or distro paths inside `seccon/checks/`. Anything that differs per OS or distro is a method on `seccon/platforms/base.py:Platform`, implemented in `platforms/linux/*.py`, `windows/` or `macos/`; the check calls `ctx.platform.<method>()`. Linux means any distribution, never just Ubuntu. Adapter defaults mean "unknown" (the check reports skipped/info), and adapters make no network requests (`dnf -C`, `pacman -Qu`). Templates use the `os_name` and `scanner_install` globals set from the adapter in `app.py`. See `docs/platform-adapters.md`.
 - External commands go through `util.run([...])` (no shell, timeout, returns `-1` if missing and `-2` on timeout) or `util.powershell(script)`.
 - Browser DBs are opened only with `browsers.open_ro()`.
 - `res.data` must be JSON-serialisable (it's stored with `json.dumps(default=str)`).

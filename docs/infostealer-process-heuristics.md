@@ -1,10 +1,10 @@
 # Infostealer process heuristics
 
-**Code:** `seccon/checks/processes.py`
+**Code:** `seccon/checks/processes.py`; OS rules in the platform adapter (`process_exe`, `classify_exe`, `is_fake_kernel_thread`, `review_unsigned` in `seccon/platforms/linux/base.py` and `windows/base.py`)
 
 Infostealers usually run for seconds to minutes, so a live check catches them only while they're active or persistent. Static checks (autostart, antivirus) cover the rest.
 
-## 1. Executable location (`_suspicious_exe`)
+## 1. Executable location (`Platform.classify_exe`)
 On Linux the path is read with `os.readlink(/proc/PID/exe)`, because psutil may hide the ` (deleted)` suffix.
 
 | Linux | Severity |
