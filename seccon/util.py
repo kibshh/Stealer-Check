@@ -6,6 +6,8 @@ import re
 import shutil
 import subprocess
 import sys
+import threading
+from collections import deque
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -42,6 +44,43 @@ def run(cmd: list[str], timeout: float = 120, env: dict | None = None) -> tuple[
         return -1, "", f"{cmd[0]} not found"
     except subprocess.TimeoutExpired:
         return -2, "", f"{cmd[0]} timed out after {timeout:.0f}s"
+
+
+def run_lines(cmd: list[str], timeout: float, on_line) -> tuple[int, str]:
+    """Run a command without a shell and pass each stdout line to on_line(line) as it arrives,
+    so a long scan keeps its partial output when it times out. Returns (returncode, stderr tail);
+    returncode is -1 if the program is missing, -2 on timeout (the process is killed)."""
+    kwargs = {"creationflags": 0x08000000} if PLATFORM == "windows" else {}
+    try:
+        p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, stdin=subprocess.DEVNULL,
+                             text=True, encoding="utf-8", errors="replace", **kwargs)
+    except FileNotFoundError:
+        return -1, f"{cmd[0]} not found"
+    err_tail: deque[str] = deque(maxlen=20)
+    reader = threading.Thread(target=err_tail.extend, args=(p.stderr,), daemon=True)
+    reader.start()
+    timed_out = threading.Event()
+
+    def stop():
+        timed_out.set()
+        p.kill()
+
+    timer = threading.Timer(timeout, stop)
+    timer.daemon = True
+    timer.start()
+    try:
+        for line in p.stdout:
+            on_line(line.rstrip("\n"))
+    except BaseException:
+        p.kill()
+        raise
+    finally:
+        timer.cancel()
+        p.wait()
+        reader.join(5)
+    if timed_out.is_set():
+        return -2, f"{cmd[0]} timed out after {timeout:.0f}s"
+    return p.returncode, "".join(err_tail)
 
 
 def powershell(script: str, timeout: float = 120) -> tuple[int, str, str]:

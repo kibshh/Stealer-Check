@@ -21,8 +21,8 @@
         if (st.running.length) {
           bar.classList.remove("hidden");
           names.textContent = st.running.map(function (j) {
-            var m = Math.floor(j.seconds / 60), s = j.seconds % 60;
-            return j.name + " (" + (m ? m + "m " : "") + s + "s)";
+            var h = Math.floor(j.seconds / 3600), m = Math.floor(j.seconds % 3600 / 60), s = j.seconds % 60;
+            return j.name + " (" + (h ? h + "h " + m + "m" : (m ? m + "m " : "") + s + "s") + ")";
           }).join(", ");
         }
         if (st.finished !== lastFinished) {

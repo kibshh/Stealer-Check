@@ -168,3 +168,85 @@ def test_unknown_platform_degrades_gracefully(monkeypatch):
     res: CheckResult = hardening.check(ctx)
     assert {f.title for f in res.findings} == {"Couldn't check for pending updates", "No firewall detected"}
     assert persistence.check(ctx).data["items"] == []
+
+
+CLAM_OUT = """\
+{h}/Documents/a.pdf: OK
+{h}/Documents/sub/b.txt: OK
+{h}/Downloads/x.sh: Unix.Trojan.Agent-1 FOUND
+{h}/Downloads/y: Empty file
+{h}/.bashrc: OK
+{h}/Downloads/z.exe: PUA.Win.Tool.X FOUND
+"""
+
+
+def test_clam_progress_tracks_files_folders_and_detections(tmp_path):
+    from seccon.platforms.linux.base import ClamProgress
+    for d in ("Documents", "Downloads", "Videos", "Music"):
+        (tmp_path / d).mkdir()
+    prog = ClamProgress([str(tmp_path) + "/"])
+    for line in CLAM_OUT.format(h=tmp_path).splitlines() + ["Scanned files: 6", "Known viruses: 9000"]:
+        prog.feed(line)
+    h = str(tmp_path)
+    assert prog.files == 6
+    assert prog.folders == {f"{h}/Documents": 2, f"{h}/Downloads": 3, h: 1}
+    assert [(i["signature"], i["pua"]) for i in prog.infected] == [("Unix.Trojan.Agent-1", False), ("PUA.Win.Tool.X", True)]
+    assert prog.summary == {"Scanned files": "6"}
+    assert prog.not_reached() == [f"{h}/Music", f"{h}/Videos"]
+
+
+def test_clam_timeout_report_names_unscanned_folders(tmp_path):
+    from seccon.platforms.linux.base import ClamProgress
+    for d in ("Documents", "Downloads", "My Videos"):
+        (tmp_path / d).mkdir()
+    prog = ClamProgress([str(tmp_path)])
+    for line in CLAM_OUT.format(h=tmp_path).splitlines()[:3]:
+        prog.feed(line)
+    issue = prog.timeout_report(24 * 3600)
+    h = str(tmp_path)
+    assert "Scanned 3 files before the 24 h limit." in issue.detail
+    assert f"Finished (1): {h}/Documents" in issue.detail
+    assert f"Stopped inside: {h}/Downloads (last file: {h}/Downloads/x.sh)" in issue.detail
+    assert f"Not reached (1): {h}/My Videos" in issue.detail
+    assert f"clamscan -r -i {h}/Downloads '{h}/My Videos'" in issue.recommendation
+
+
+def test_run_lines_keeps_partial_output_on_timeout():
+    import sys
+    from seccon.util import run_lines
+    lines = []
+    script = "import sys, time\nprint('one'); print('two'); sys.stdout.flush(); time.sleep(30)"
+    rc, err = run_lines([sys.executable, "-c", script], 1, lines.append)
+    assert rc == -2 and "timed out" in err
+    assert lines == ["one", "two"]
+    assert run_lines(["definitely-not-a-program-xyz"], 1, lines.append)[0] == -1
+    rc, _ = run_lines([sys.executable, "-c", "print('done')"], 10, lines.append)
+    assert rc == 0 and lines[-1] == "done"
+
+
+def test_clam_scan_timeout_end_to_end(tmp_path, monkeypatch):
+    """A fake clamscan that prints a few results and hangs: the check reports what it found so far
+    plus a 'stopped at the time limit' finding, instead of an error card."""
+    import sys
+    from seccon.checks import malware
+    from seccon.platforms.linux import base as lb
+    home = tmp_path / "home"
+    for d in ("Documents", "Downloads", "Pictures"):
+        (home / d).mkdir(parents=True)
+    fake = tmp_path / "clamscan"
+    fake.write_text(f"#!{sys.executable}\nimport sys, time\n"
+                    f"print('{home}/Documents/a.pdf: OK')\nprint('{home}/Downloads/x.sh: Unix.Trojan.X FOUND')\n"
+                    "sys.stdout.flush(); time.sleep(30)\n")
+    fake.chmod(0o755)
+    monkeypatch.setattr(lb, "which", lambda name: str(fake) if name == "clamscan" else None)
+    monkeypatch.setattr(lb, "HOME", home)
+    monkeypatch.setattr(lb, "CLAM_FULL_TIMEOUT", 1)
+    monkeypatch.setattr(lb.LinuxPlatform, "_clam_db_age_days", staticmethod(lambda: 0.5))
+    ctx = SimpleNamespace(platform=lb.LinuxPlatform({}), config={}, store=None, data_dir=None)
+    res = malware.full(ctx)
+    titles = {(f.severity, f.title) for f in res.findings}
+    assert res.status == "ok"
+    assert ("critical", "Malware found: x.sh") in titles
+    assert ("medium", "Antivirus scan stopped at the time limit before finishing") in titles
+    assert res.data["progress"]["files"] == 2
+    assert f"{home}/Pictures" in res.data["progress"]["not_reached"]
