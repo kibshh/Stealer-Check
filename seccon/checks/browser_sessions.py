@@ -7,16 +7,31 @@ from __future__ import annotations
 import re
 from collections import defaultdict
 from datetime import datetime, timezone
+from functools import lru_cache
 
+from .. import datafiles
 from ..browsers import DatabaseLocked, chromium_cookie_db, discover, open_ro
 from ..models import CheckResult
-from ..sites import CRITICAL_CATEGORIES, SITES, steps_for
+from ..sites import critical_categories, lookup, steps_for
 from ..util import chrome_time, days_until, iso, site_of, unix_time
 from . import register
 
-AUTH_NAME = re.compile(r"(sess|auth|token|login|logged|^sid$|_sid$|^sid_|jwt|remember|credential)", re.I)
-# analytics/consent cookies that match the regex but are not logins
-NOT_AUTH = re.compile(r"^(_ga|_gid|_fbp|_gcl|ajs_|amplitude|optimizely|_hj|cookieconsent|OptanonConsent|__cf|cf_|_dd_s|ab\.storage)", re.I)
+
+
+@lru_cache(maxsize=1)
+def _login_name_rules() -> tuple[re.Pattern, re.Pattern]:
+    """(looks like a login cookie, but is analytics/consent) built from knowledge/configs/browsers/login_cookie_names.toml."""
+    c = datafiles.load("browsers/login_cookie_names")
+    esc = re.escape
+    login = ([esc(x) for x in c["login_name_contains"]] + [f"^{esc(x)}$" for x in c["login_name_is"]]
+             + [f"^{esc(x)}" for x in c["login_name_starts_with"]] + [f"{esc(x)}$" for x in c["login_name_ends_with"]])
+    not_login = [f"^{esc(x)}" for x in c["not_login_starts_with"]]
+    return datafiles.compile_any(login), datafiles.compile_any(not_login)
+
+
+def looks_like_login_cookie(name: str) -> bool:
+    login, not_login = _login_name_rules()
+    return bool(login.search(name)) and not not_login.search(name)
 
 
 def _rows_chromium(prof):
@@ -57,12 +72,12 @@ def analyse(rows) -> list[dict]:
         s["cookies"] += 1
         if last and (s["last_used"] is None or last > s["last_used"]):
             s["last_used"] = last
-        known = SITES.get(site)
+        known = lookup(site)
         is_auth = False
         if known and name in known.session_cookies:
             is_auth = True
             s["known"] = True
-        elif AUTH_NAME.search(name) and not NOT_AUTH.search(name) and persistent:
+        elif persistent and looks_like_login_cookie(name):
             d = days_until(exp)
             is_auth = d is not None and d > 1
         if is_auth:
@@ -73,7 +88,7 @@ def analyse(rows) -> list[dict]:
     for site, s in sites.items():
         if not s["auth"]:
             continue
-        info = SITES.get(site)
+        info = lookup(site)
         out.append({
             "site": site,
             "name": info.name if info else site,
@@ -84,7 +99,8 @@ def analyse(rows) -> list[dict]:
             "days_left": round(days_until(s["expires"]) or 0),
             "last_used": iso(s["last_used"]),
         })
-    out.sort(key=lambda x: (x["category"] not in CRITICAL_CATEGORIES, x["confidence"] != "known", x["site"]))
+    critical = critical_categories()
+    out.sort(key=lambda x: (x["category"] not in critical, x["confidence"] != "known", x["site"]))
     return out
 
 
@@ -103,7 +119,7 @@ def check(ctx) -> CheckResult:
         sessions = analyse(rows)
         res.data["profiles"].append({"label": prof.label, "total_cookies": len(rows), "sessions": sessions})
 
-        important = [s for s in sessions if s["category"] in CRITICAL_CATEGORIES]
+        important = [s for s in sessions if s["category"] in critical_categories()]
         for s in sessions:
             if s["confidence"] == "known":
                 ctx.store.upsert_account(s["site"], "", "session")

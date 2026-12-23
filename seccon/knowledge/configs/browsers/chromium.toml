@@ -1,0 +1,40 @@
+#:schema ../../schemas/chromium-browsers.schema.json
+
+# Chromium-based browsers: one [[browser]] block each, listing its "User Data" folder(s)
+# per OS (the folder that contains "Local State" and the Default / Profile N folders).
+# Add a block to support another Chromium-based browser. Folders that don't exist are skipped.
+# Paths: ~ = home folder; %APPDATA% / %LOCALAPPDATA% = Windows app data folders; use "/" everywhere.
+# Check your change: .venv/bin/python -m pytest -q tests/test_datafiles.py
+
+[[browser]]
+name = "Chrome"
+linux = [
+  "~/.config/google-chrome",
+  "~/.var/app/com.google.Chrome/config/google-chrome",
+]
+windows = ["%LOCALAPPDATA%/Google/Chrome/User Data"]
+macos = ["~/Library/Application Support/Google/Chrome"]
+
+[[browser]]
+name = "Edge"
+linux = [
+  "~/.config/microsoft-edge",
+  "~/.var/app/com.microsoft.Edge/config/microsoft-edge",
+]
+windows = ["%LOCALAPPDATA%/Microsoft/Edge/User Data"]
+macos = ["~/Library/Application Support/Microsoft Edge"]
+
+[[browser]]
+name = "Brave"
+linux = ["~/.config/BraveSoftware/Brave-Browser"]
+windows = ["%LOCALAPPDATA%/BraveSoftware/Brave-Browser/User Data"]
+macos = ["~/Library/Application Support/BraveSoftware/Brave-Browser"]
+
+[[browser]]
+name = "Chromium"
+linux = [
+  "~/.config/chromium",
+  "~/snap/chromium/common/chromium",
+]
+windows = ["%LOCALAPPDATA%/Chromium/User Data"]
+macos = ["~/Library/Application Support/Chromium"]

@@ -1,0 +1,17 @@
+#:schema ../../schemas/login-cookie-names.schema.json
+
+# How a cookie is recognised as a login, for sites without session_cookies in sites/.
+# Only cookie NAMES are looked at, never values. Upper/lower case is ignored.
+# A long-lived cookie is a probable login if its name contains / is / starts with /
+# ends with one of the first four lists, unless it starts with a not_login_starts_with
+# entry (analytics, consent and CDN cookies).
+# Check your change: .venv/bin/python -m pytest -q tests/test_datafiles.py
+
+login_name_contains = ["sess", "auth", "token", "login", "logged", "jwt", "remember", "credential"]
+login_name_is = ["sid"]
+login_name_starts_with = ["sid_"]
+login_name_ends_with = ["_sid"]
+not_login_starts_with = [
+  "_ga", "_gid", "_fbp", "_gcl", "ajs_", "amplitude", "optimizely", "_hj",
+  "cookieconsent", "OptanonConsent", "__cf", "cf_", "_dd_s", "ab.storage",
+]

@@ -7,15 +7,14 @@ import sqlite3
 from dataclasses import dataclass
 from pathlib import Path
 
+from . import datafiles
 from .util import read_json  # noqa: F401  (re-exported for the checks)
 
-CHROMIUM_EXES = {
-    "chrome", "chrome.exe", "google-chrome", "chromium", "chromium-browser", "chromium.exe",
-    "msedge", "msedge.exe", "microsoft-edge", "brave", "brave.exe", "brave-browser",
-    "chrome_crashpad_handler", "msedge_crashpad_handler", "msedgewebview2.exe",
-}
-FIREFOX_EXES = {"firefox", "firefox.exe", "firefox-bin", "firefox-esr"}
-BROWSER_EXES = CHROMIUM_EXES | FIREFOX_EXES
+
+def browser_programs() -> set[str]:
+    """Lowercase program file names of browsers (knowledge/configs/browsers/programs.toml)."""
+    data = datafiles.load("browsers/programs")
+    return set(data["chromium"]) | set(data["firefox"])
 
 
 @dataclass
@@ -31,7 +30,7 @@ class Profile:
 
 
 def chromium_roots() -> list[tuple[str, Path]]:
-    """(browser, user-data folder) for this OS; the locations live in the platform adapter."""
+    """(browser, user-data folder) for this OS, from knowledge/configs/browsers/chromium.toml via the platform adapter."""
     from .platforms import current
     return current().chromium_roots()
 

@@ -28,6 +28,13 @@
 - **No inline `<script>`, `style=""` or `on*=` handlers.** The CSP blocks them. Put behaviour in `static/app.js` and use `data-*` attributes.
 - Jinja autoescape is on. Never use `|safe` on data that came from a scan or an API.
 
+## Data files (editable knowledge)
+- **Facts go in `seccon/knowledge/configs/<topic>/*.toml`, not in Python:** site steps and cookie names, browser folders and program names, extension permissions, credential file locations, malware indicators, autostart and scan folders, distro commands. Code reads them with `datafiles.load(name)`. Non-developers edit these files (`CONTRIBUTING.md`), so keep their header comments accurate when you change a field.
+- **Logic stays in code,** and so do finding texts written inside checks, security settings (allowed hosts, CSP, API URLs), score weights and tool-defined enums.
+- **One kind of thing per file, one JSON Schema per kind** (`knowledge/schemas/`, mapped in `datafiles.SCHEMA_FOR`, named on the file's first line `#:schema …`). New field: add it to the schema with a `description` and to the header comment of the files. New kind of file: schema + `SCHEMA_FOR` + `#:schema` line. Use only the JSON Schema keywords `datafiles.validate()` supports (a test enforces it). Cross-file rules go in `_extra_rules` / `_folder_rules`.
+- **Paths in data files** use `~` and `%APPDATA%` / `%LOCALAPPDATA%` with `/`, resolved by `ctx.platform.os_paths(entry)` / `expand_path()`. Per-OS values use the keys `linux`, `windows`, `macos`.
+- **Don't load at import time.** Call `datafiles.load()` inside functions so a broken file shows as an error card instead of stopping the console.
+
 ## Python
 - `from __future__ import annotations`, Python ≥ 3.11, standard library first. The only deps are the ones in `pyproject.toml`.
 - Import Windows-only modules (`winreg`) inside Windows branches.

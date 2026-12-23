@@ -14,6 +14,7 @@ Follow this order. Each step lists the code file and the doc that explains its n
 | `seccon/storage.py`, `seccon/config.py`, `seccon/keystore.py` | [data-storage-and-locality.md](data-storage-and-locality.md) | Where every piece of data lives, and why none of it is in git. |
 | `seccon/util.py` | — | `run()`, `PLATFORM`, time converters, `site_of()`, `suspicious_reasons()`. |
 | `seccon/platforms/` (`base.py` first, then `linux/base.py` and one distro module) | [platform-adapters.md](platform-adapters.md) | Everything OS- or distro-specific. Checks only call `ctx.platform`. |
+| `seccon/datafiles.py`, then skim `seccon/knowledge/` (`configs/` with a folder per topic, and `schemas/`) | [data-files.md](data-files.md) | Editable knowledge (sites, browsers, indicators, distros) kept out of the code, each file checked by a JSON Schema. |
 
 ## 3. The web layer (20 min)
 | Read | Then |
@@ -23,7 +24,7 @@ Follow this order. Each step lists the code file and the doc that explains its n
 | `seccon/templates/base.html`, `macros.html`, `static/app.js` | [frontend.md](frontend.md) |
 
 ## 4. One full check end to end (15 min)
-Read `seccon/checks/browser_sessions.py` together with `seccon/browsers.py` and `seccon/sites.py`:
+Read `seccon/checks/browser_sessions.py` together with `seccon/browsers.py`, `seccon/sites.py` and one file in `seccon/knowledge/configs/sites/`:
 - [browser-profile-discovery.md](browser-profile-discovery.md)
 - [session-cookie-detection.md](session-cookie-detection.md)
 - [sites-knowledge-base.md](sites-knowledge-base.md)
@@ -50,4 +51,5 @@ Then open `templates/browsers.html` to see how `run.data` becomes tables.
 ## 7. Tests and conventions
 - `tests/test_parsing.py`: what's covered (pure parsers and heuristics).
 - `tests/test_platforms.py`: adapter selection, distro parsers, and checks driven by a fake adapter.
+- `tests/test_datafiles.py`: every knowledge file passes its schema (built-in and official validator) and the cross-file rules; typical mistakes give clear messages.
 - `ai/conventions.md`, `ai/workflows.md`, `ai/gotchas.md`: before you change anything.

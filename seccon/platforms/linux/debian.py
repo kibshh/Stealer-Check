@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from ...util import run, which
+from ...util import run
 from ..base import Updates
 from .base import LinuxPlatform
 
@@ -34,15 +34,7 @@ def dpkg_owned(prefixes: tuple[str, ...]) -> set[str]:
 
 
 class DebianPlatform(LinuxPlatform):
-    ids = {"debian", "ubuntu", "linuxmint", "pop", "elementary", "zorin", "kali", "raspbian", "neon", "deepin"}
-    install_prefix = "sudo apt install"
-    auto_updates_hint = "Run: sudo apt install unattended-upgrades && sudo dpkg-reconfigure -plow unattended-upgrades"
-    ssh_unit = "ssh"
-
-    @property
-    def upgrade_command(self) -> str:
-        cmd = "sudo apt update && sudo apt upgrade"
-        return cmd + ("   (also: sudo snap refresh, if you use snaps)" if which("snap") else "")
+    data_key = "debian"  # commands, IDs and advice: knowledge/configs/linux/debian.toml
 
     def pending_updates(self) -> Updates | None:
         rc, out, _ = run(["apt", "list", "--upgradable"], timeout=60)  # reads apt's cache, no network

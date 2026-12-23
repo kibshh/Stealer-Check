@@ -4,11 +4,17 @@ depends on the operating system or Linux distribution lives in a subclass
 
 Every method has a safe default meaning "unknown / not supported here", so a
 check on an unrecognised system degrades to "skipped" or an info finding
-instead of guessing or crashing."""
+instead of guessing or crashing.
+
+Plain facts (folders, file names, commands) come from seccon/knowledge/configs/<topic>/*.toml; the
+adapter only knows how to read them for its OS (os_paths, expand_path)."""
 from __future__ import annotations
 
 from dataclasses import dataclass, field
 from pathlib import Path
+
+from .. import datafiles
+from ..util import HOME
 
 
 @dataclass
@@ -140,19 +146,33 @@ class Platform:
     def review_unsigned(self, flagged: list[dict]) -> None:
         """Resolve 'unsigned?' entries (Windows: Authenticode). Default: nothing to do."""
 
+    # ---- paths from the data files ----------------------------------------------------
+    def path_variables(self) -> dict[str, Path]:
+        """%NAME% placeholders this OS understands in data-file paths (Windows: APPDATA, ...)."""
+        return {}
+
+    def expand_path(self, text: str) -> Path:
+        """'~/x' -> home/x; '%APPDATA%/x' -> the folder that variable names on this OS."""
+        for var, folder in self.path_variables().items():
+            text = text.replace(f"%{var}%", str(folder))
+        if text == "~" or text.startswith("~/"):
+            text = str(HOME) + text[1:]
+        return Path(text)
+
+    def os_paths(self, entry: dict, every_os_key: str = "path") -> list[Path]:
+        """Paths of a data-file entry for this OS: its "linux"/"windows"/"macos" value,
+        or the value valid on every OS (`every_os_key`). A value can be text or a list."""
+        value = entry.get(self.family, entry.get(every_os_key, []))
+        return [self.expand_path(v) for v in ([value] if isinstance(value, str) else value)]
+
     # ---- browsers -------------------------------------------------------------------
     def chromium_roots(self) -> list[tuple[str, Path]]:
-        return []
+        """(browser, "User Data" folder) from knowledge/configs/browsers/chromium.toml."""
+        return [(b["name"], p) for b in datafiles.load("browsers/chromium")["browser"] for p in self.os_paths(b)]
 
     def firefox_roots(self) -> list[Path]:
-        return []
+        return self.os_paths(datafiles.load("browsers/firefox"))
 
     def forced_extension_policies(self) -> list[str]:
         """'location: extension' strings for policy-forced extension installs."""
-        return []
-
-    # ---- credential files -------------------------------------------------------------
-    def app_credential_paths(self) -> list[tuple[str, Path]]:
-        """(label, path) of app sessions/wallets in this OS's app-data folders.
-        Labels must exist in checks/secrets_at_rest.APP_TARGETS."""
         return []

@@ -1,0 +1,22 @@
+#:schema ../../schemas/linux-distro.schema.json
+
+# The fedora family of Linux distributions: commands and advice.
+# Used when ID or ID_LIKE in /etc/os-release is one of `ids`. Fields:
+#   ids                    os-release IDs of this family
+#   install_command        prefix of the install command; package names are appended
+#   package_names          optional: packages named differently here than on Debian
+#   not_in_official_repos  optional: packages only in community repositories
+#   upgrade_command        command that installs all updates
+#   upgrade_command_for    optional: a different upgrade command for specific IDs
+#   upgrade_also           optional: program = extra advice, shown if that program is installed
+#   auto_updates_hint      optional: how to turn on automatic security updates
+#   ssh_service            optional: systemd name of the SSH server (detected if missing)
+# A new family also needs a small code change: see docs/platform-adapters.md.
+# Check your change: .venv/bin/python -m pytest -q tests/test_datafiles.py
+
+ids = ["fedora", "rhel", "centos", "rocky", "almalinux", "ol"]
+install_command = "sudo dnf install"
+package_names = { clamav = ["clamav", "clamav-update"] }  # freshclam is in clamav-update
+upgrade_command = "sudo dnf upgrade"
+auto_updates_hint = "Turn on automatic updates in your software center, or install and enable dnf-automatic (sudo dnf install dnf-automatic, then sudo systemctl enable --now dnf-automatic-install.timer)"
+ssh_service = "sshd"

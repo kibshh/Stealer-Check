@@ -5,49 +5,20 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from .. import datafiles
 from ..models import CheckResult
 from ..util import HOME, run, which
 from . import register
 
 
-ROTATE = ("If this computer was ever infected, revoke/regenerate this token on the service's website (do it from the phone) "
-          "and log in again.")
-WALLET = "Crypto wallets are prime targets; use a hardware wallet or keep wallet apps on the phone."
-
-# Dotfiles in the home folder: the same relative path on every OS.
-HOME_TARGETS = [
-    ("Git credentials in plain text", HOME / ".git-credentials", "high",
-     "This file stores tokens unencrypted. Revoke the tokens on GitHub/GitLab (from the phone), delete the file and use `gh auth login` or SSH keys with a passphrase."),
-    (".netrc passwords in plain text", HOME / ".netrc", "high", "Plaintext passwords. Remove what you don't need and rotate those credentials."),
-    ("AWS credentials", HOME / ".aws" / "credentials", "medium", ROTATE),
-    ("Docker registry login", HOME / ".docker" / "config.json", "low", ROTATE),
-    ("npm token", HOME / ".npmrc", "low", ROTATE),
-    ("PyPI token", HOME / ".pypirc", "low", ROTATE),
-    ("Google Cloud credentials", HOME / ".config" / "gcloud" / "credentials.db", "low", ROTATE),
-    ("GitHub CLI token", HOME / ".config" / "gh" / "hosts.yml", "low", ROTATE),
-    ("Kubernetes config", HOME / ".kube" / "config", "low", ROTATE),
-    ("Ethereum keystore", HOME / ".ethereum" / "keystore", "high", WALLET),
-    ("Bitcoin wallet", HOME / ".bitcoin" / "wallet.dat", "high", WALLET),
-]
-
-# App data whose location differs per OS: the platform adapter supplies the paths
-# (Platform.app_credential_paths), this table the severity and advice.
-APP_TARGETS = {
-    "FileZilla saved servers (plaintext passwords)": ("high", "FileZilla stores passwords readably. Move them to your password manager and clear them in FileZilla."),
-    "Electrum wallet": ("high", WALLET),
-    "Exodus wallet": ("high", WALLET),
-    "Telegram Desktop session": ("low", "Stealers copy this folder to take over Telegram. On the phone: Telegram → Settings → Devices → "
-                                        "Terminate all other sessions, and set a 2-step verification password."),
-    "Discord desktop session": ("low", "Stealers take the Discord token from here. On the phone: change the Discord password (kills tokens) "
-                                       "and log out all devices."),
-    "Steam session": ("low", "On the phone: Steam Guard → Deauthorize all other devices."),
-}
-
-
 def _targets(platform) -> list[tuple[str, Path, str, str]]:
-    """(label, path, severity-if-present, advice)"""
-    app = [(label, path, *APP_TARGETS[label]) for label, path in platform.app_credential_paths()]
-    return HOME_TARGETS + app
+    """(label, path, severity-if-present, advice) for this OS, from knowledge/configs/credentials/files.toml."""
+    shared = datafiles.load("credentials/shared_advice")
+    out = []
+    for f in datafiles.load("credentials/files")["file"]:
+        advice = f.get("advice") or shared[f["advice_from"]]
+        out += [(f["label"], path, f["severity"], advice) for path in platform.os_paths(f)]
+    return out
 
 
 def _ssh_keys(res: CheckResult, platform) -> list[dict]:

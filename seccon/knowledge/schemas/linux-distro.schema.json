@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Linux distribution family",
+  "description": "One Linux distribution family: commands and advice. Used when ID or ID_LIKE in /etc/os-release is one of ids.",
+  "type": "object",
+  "properties": {
+    "ids": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "description": "One os-release ID, e.g. ubuntu"
+      },
+      "description": "os-release IDs of this family (ID or ID_LIKE values)"
+    },
+    "install_command": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Install command prefix"
+    },
+    "upgrade_command": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Upgrade command"
+    },
+    "package_names": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1,
+          "description": "One package name"
+        },
+        "description": "The package name(s) to install instead of this Debian package"
+      },
+      "description": "Packages named differently here than on Debian: Debian name = [names here]"
+    },
+    "not_in_official_repos": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "description": "One package name"
+      },
+      "description": "Packages only available in community repositories"
+    },
+    "upgrade_command_for": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string",
+        "minLength": 1,
+        "description": "The full upgrade command for this ID"
+      },
+      "description": "A different upgrade command for specific os-release IDs: id = command"
+    },
+    "upgrade_also": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Advice shown when this program is installed, e.g. snap = \"sudo snap refresh, if you use snaps\""
+      },
+      "description": "Extra upgrade advice, shown only if that program is installed: program = advice"
+    },
+    "auto_updates_hint": {
+      "type": "string",
+      "minLength": 1,
+      "description": "How to turn on automatic updates"
+    },
+    "ssh_service": {
+      "type": "string",
+      "minLength": 1,
+      "description": "systemd unit of the SSH server"
+    }
+  },
+  "required": [
+    "ids",
+    "install_command",
+    "upgrade_command"
+  ],
+  "additionalProperties": false
+}

@@ -38,7 +38,7 @@ def select(family: str, os_release: dict | None = None) -> Platform:
     candidates = [os_release.get("ID", "")] + os_release.get("ID_LIKE", "").split()
     for distro_id in candidates:
         for cls in DISTROS:
-            if distro_id in cls.ids:
+            if distro_id in cls.distro_ids():
                 return cls(os_release)
     return LinuxPlatform(os_release)
 

@@ -1,0 +1,64 @@
+#:schema ../../schemas/site-list.schema.json
+
+# Sites in the "email" category: how to spot a login, and how to secure the account.
+# Add a site by copying a [[site]] block. Fields:
+#   domain           main domain without "www." (e.g. "github.com", "bbc.co.uk")
+#   name             how the site is shown on the pages
+#   session_cookies  optional: NAMES of the cookies that keep you logged in (never values)
+#   password         optional: where to change the password, as menu steps with "→"
+#   sessions         optional: where to see and log out other devices / sessions
+#   twofa            optional: where to turn on two-factor login
+#   best_2fa         optional: the best second factor this site offers
+# Missing steps fall back to accounts/generic_steps.toml. Write steps for the site's
+# phone app or website, keep menu paths generic, say "your password manager".
+# Check your change: .venv/bin/python -m pytest -q tests/test_datafiles.py
+
+[[site]]
+domain = "google.com"
+name = "Google / Gmail"
+session_cookies = ["SID", "__Secure-1PSID", "__Secure-3PSID", "SAPISID", "SSID"]
+password = "Gmail or Google app → profile picture → Manage your Google Account → Security → Password"
+sessions = "Google app → Manage your Google Account → Security → Your devices → Manage all devices → sign out every device you don't recognise (or all except the device you're using)"
+twofa = "Manage your Google Account → Security → 2-Step Verification → add Passkeys and Authenticator; turn OFF SMS as a fallback once those work"
+best_2fa = "passkey (stored in your password manager or your phone)"
+
+[[site]]
+domain = "live.com"
+name = "Microsoft / Outlook"
+session_cookies = ["__Host-MSAAUTH", "MSPAuth", "WLSSC"]
+password = "Browser → account.microsoft.com → Security → Change password"
+sessions = "Browser → account.microsoft.com → Security → Manage how I sign in → Sign me out of all devices"
+twofa = "Browser → account.microsoft.com → Security → Manage how I sign in → Two-step verification (use Microsoft Authenticator or a passkey)"
+
+[[site]]
+domain = "microsoftonline.com"
+name = "Microsoft work/school"
+session_cookies = ["ESTSAUTHPERSISTENT", "ESTSAUTH"]
+
+[[site]]
+domain = "apple.com"
+name = "Apple Account"
+session_cookies = ["myacinfo"]
+password = "On an Apple device: Settings → [your name] → Sign-In & Security → Change Password (or account.apple.com)"
+sessions = "On an Apple device: Settings → [your name] → device list → remove devices you don't recognise (or account.apple.com → Devices)"
+twofa = "Apple Account already uses two-factor; add Security Keys under Sign-In & Security if you own one"
+
+[[site]]
+domain = "icloud.com"
+name = "iCloud"
+session_cookies = ["X-APPLE-WEBAUTH-TOKEN"]
+
+[[site]]
+domain = "proton.me"
+name = "Proton"
+password = "Proton Mail app → Settings → Account → Password"
+sessions = "Proton Mail app → Settings → Security → Session management → Revoke all other sessions"
+twofa = "Browser → account.proton.me → Settings → Account and password → Two-factor authentication"
+
+[[site]]
+domain = "yahoo.com"
+name = "Yahoo"
+session_cookies = ["T", "Y"]
+password = "Yahoo Mail app → Profile → Account info → Security settings → Change password"
+sessions = "Yahoo account security → Recent activity → sign out of sessions"
+twofa = "Yahoo account security → Two-step verification"

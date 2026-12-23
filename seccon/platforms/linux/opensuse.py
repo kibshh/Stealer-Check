@@ -18,14 +18,7 @@ def parse_zypper_list_updates(out: str) -> list[str]:
 
 
 class OpenSUSEPlatform(LinuxPlatform):
-    ids = {"opensuse", "opensuse-leap", "opensuse-tumbleweed", "suse", "sles", "sled"}
-    install_prefix = "sudo zypper install"
-    ssh_unit = "sshd"
-
-    @property
-    def upgrade_command(self) -> str:
-        # Tumbleweed is rolling and is upgraded with `dup`; Leap and SLE with `update`
-        return "sudo zypper dup" if "tumbleweed" in self.id else "sudo zypper update"
+    data_key = "opensuse"  # commands, IDs and advice: knowledge/configs/linux/opensuse.toml
 
     def pending_updates(self) -> Updates | None:
         # --no-refresh: use the cached repository data (no network, no root)

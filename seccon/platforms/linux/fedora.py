@@ -39,13 +39,7 @@ def parse_dnf_security(out: str) -> list[str]:
 
 
 class FedoraPlatform(LinuxPlatform):
-    ids = {"fedora", "rhel", "centos", "rocky", "almalinux", "ol"}
-    install_prefix = "sudo dnf install"
-    package_renames = {"clamav": ["clamav", "clamav-update"]}  # freshclam is in clamav-update
-    upgrade_command = "sudo dnf upgrade"
-    auto_updates_hint = ("Turn on automatic updates in your software center, or install and enable dnf-automatic "
-                         "(sudo dnf install dnf-automatic, then sudo systemctl enable --now dnf-automatic-install.timer)")
-    ssh_unit = "sshd"
+    data_key = "fedora"  # commands, IDs and advice: knowledge/configs/linux/fedora.toml
 
     def pending_updates(self) -> Updates | None:
         # -C: cache only. The console makes no network requests besides the breach lookup.

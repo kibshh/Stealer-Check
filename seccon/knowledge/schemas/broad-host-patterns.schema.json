@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "All-websites host patterns",
+  "description": "Extension host permissions that mean \"every website\".",
+  "type": "object",
+  "properties": {
+    "patterns": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "description": "A host pattern as written in the extension manifest, e.g. <all_urls>"
+      },
+      "description": "Host permission patterns that give an extension access to every website"
+    }
+  },
+  "required": [
+    "patterns"
+  ],
+  "additionalProperties": false
+}

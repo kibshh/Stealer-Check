@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Suspicious command patterns",
+  "description": "Command lines (autostart entries, scheduled tasks, shell startup files) that look like malware.",
+  "type": "object",
+  "properties": {
+    "command": {
+      "type": "array",
+      "description": "One [[command]] block per pattern",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "properties": {
+          "pattern": {
+            "type": "string",
+            "minLength": 1,
+            "format": "regex",
+            "description": "Regular expression, case ignored"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Completes: This command ..."
+          }
+        },
+        "required": [
+          "pattern",
+          "reason"
+        ],
+        "additionalProperties": false,
+        "description": "One pattern and the reason it is suspicious"
+      }
+    }
+  },
+  "required": [
+    "command"
+  ],
+  "additionalProperties": false
+}

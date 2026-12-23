@@ -13,11 +13,8 @@ def parse_pacman_qu(out: str) -> list[str]:
 
 
 class ArchPlatform(LinuxPlatform):
-    ids = {"arch", "manjaro", "endeavouros", "garuda", "artix"}
-    install_prefix = "sudo pacman -S"
-    not_packaged = {"chkrootkit"}  # AUR only
-    upgrade_command = "sudo pacman -Syu"
-    ssh_unit = "sshd"
+    data_key = "arch"  # commands, IDs and advice: knowledge/configs/linux/arch.toml
+
     # auto_updates stays None: rolling distributions deliberately don't upgrade unattended
 
     def pending_updates(self) -> Updates | None:

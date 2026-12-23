@@ -2,7 +2,7 @@
 
 ## Setup / run
 ```bash
-python3 -m venv .venv && .venv/bin/pip install -e . pytest
+python3 -m venv .venv && .venv/bin/pip install -e ".[test]"
 .venv/bin/seccon                 # dashboard; prints a one-time link and opens the browser
 .venv/bin/seccon serve --port 8800 --no-browser
 .venv/bin/seccon scan            # terminal summary of the quick checks
@@ -24,13 +24,16 @@ SECCON_DATA_DIR=/tmp/<scratch>/data .venv/bin/python -c "..."
 6. Write `docs/<mechanism>.md` and link it from `docs/READING_ORDER.md`.
 
 ## Support another OS or Linux distribution
-1. New distro family: add `seccon/platforms/linux/<family>.py` (a `LinuxPlatform` subclass with `ids`, `install_prefix`, `upgrade_command` and the overrides it needs) and list it in `DISTROS` in `platforms/linux/__init__.py`.
+1. New distro family: add `seccon/knowledge/configs/linux/<family>.toml` (copy one), then `seccon/platforms/linux/<family>.py` (a `LinuxPlatform` subclass with `data_key = "<family>"` and the overrides that need code, such as `pending_updates` and `unowned`), and list it in `DISTROS` in `platforms/linux/__init__.py`. A derivative that lacks `ID_LIKE` only needs its ID added to `ids` in its family's file.
 2. New capability a check needs: add a method with an "unknown" default to `platforms/base.py:Platform`, implement it per adapter, then call `ctx.platform.<method>()` from the check.
 3. Test parsers with sample command output and the selection in `tests/test_platforms.py`. Checks can be tested with a fake `Platform` subclass.
 Details: `docs/platform-adapters.md`.
 
 ## Add or correct a site (security steps, session cookies)
-Edit `SITES` in `seccon/sites.py`. Keys are registrable domains (`util.site_of`). `session_cookies` must be **names** of login cookies only. Menu paths drift over time, so keep them generic enough to survive that.
+Edit the category's file in `seccon/knowledge/configs/sites/` (one `[[site]]` block per site; field help at the top of the file; a new category is a new file). `domain` must be a registrable domain (`util.site_of`; a test checks it). `session_cookies` must be **names** of login cookies only. Menu paths drift over time, so keep them generic enough to survive that. Then run `.venv/bin/python -m pytest -q tests/test_datafiles.py`.
+
+## Update other knowledge (browsers, extensions, credential files, indicators, distros)
+Edit the matching file in `seccon/knowledge/configs/<topic>/` (see the table in `CONTRIBUTING.md`) and run `tests/test_datafiles.py`. How loading and checking work: `docs/data-files.md`.
 
 ## Verify the UI
 Test client (no real server needed):

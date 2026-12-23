@@ -1,0 +1,11 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Shared advice texts",
+  "description": "Advice texts shared by several entries in credentials/files.toml (used via advice_from). Format: name = \"text\".",
+  "type": "object",
+  "additionalProperties": {
+    "type": "string",
+    "minLength": 1,
+    "description": "An advice text; its name is what advice_from refers to"
+  }
+}

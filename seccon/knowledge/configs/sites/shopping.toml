@@ -1,0 +1,22 @@
+#:schema ../../schemas/site-list.schema.json
+
+# Sites in the "shopping" category: how to spot a login, and how to secure the account.
+# Add a site by copying a [[site]] block. Fields:
+#   domain           main domain without "www." (e.g. "github.com", "bbc.co.uk")
+#   name             how the site is shown on the pages
+#   session_cookies  optional: NAMES of the cookies that keep you logged in (never values)
+#   password         optional: where to change the password, as menu steps with "→"
+#   sessions         optional: where to see and log out other devices / sessions
+#   twofa            optional: where to turn on two-factor login
+#   best_2fa         optional: the best second factor this site offers
+# Missing steps fall back to accounts/generic_steps.toml. Write steps for the site's
+# phone app or website, keep menu paths generic, say "your password manager".
+# Check your change: .venv/bin/python -m pytest -q tests/test_datafiles.py
+
+[[site]]
+domain = "amazon.com"
+name = "Amazon"
+session_cookies = ["session-token", "x-main", "at-main"]
+password = "Amazon app → Profile → Your Account → Login & security → Password"
+sessions = "Amazon app → Your Account → Login & security → Secure your account / sign out of all devices"
+twofa = "Amazon app → Your Account → Login & security → 2-step verification"

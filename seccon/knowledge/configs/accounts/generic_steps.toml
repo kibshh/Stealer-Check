@@ -1,0 +1,10 @@
+#:schema ../../schemas/generic-steps.schema.json
+
+# Steps used for every site that has no block in sites/, or a block without these steps.
+# {domain} is replaced with the site's domain (it must appear in password, sessions and twofa).
+# Check your change: .venv/bin/python -m pytest -q tests/test_datafiles.py
+
+password = "Generate a new password in your password manager → open the {domain} app or website → account/security settings → change password → save it in the password manager entry for {domain}"
+sessions = "In the {domain} app or website: Settings → Security → look for 'devices', 'sessions' or 'where you're logged in' → log out all others"
+twofa = "In the {domain} security settings: enable two-factor with an authenticator app or a passkey (avoid SMS if possible)"
+best_2fa = "authenticator app or passkey"

@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Firefox profile folders",
+  "description": "Firefox profile folders per OS (the folder that contains profiles.ini). Folders that don't exist are skipped. Paths: ~ = home folder, %APPDATA% / %LOCALAPPDATA% = Windows app data folders, use / everywhere.",
+  "type": "object",
+  "properties": {
+    "linux": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "description": "One folder, e.g. ~/.mozilla/firefox"
+      },
+      "description": "Profile folders on Linux (incl. snap / flatpak). Paths: ~ = home folder, %APPDATA% / %LOCALAPPDATA% = Windows app data folders, use / everywhere."
+    },
+    "windows": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "description": "One folder, e.g. %APPDATA%/Mozilla/Firefox"
+      },
+      "description": "Profile folders on Windows. Paths: ~ = home folder, %APPDATA% / %LOCALAPPDATA% = Windows app data folders, use / everywhere."
+    },
+    "macos": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "description": "One folder, e.g. ~/Library/Application Support/Firefox"
+      },
+      "description": "Profile folders on macOS. Paths: ~ = home folder, %APPDATA% / %LOCALAPPDATA% = Windows app data folders, use / everywhere."
+    }
+  },
+  "required": [
+    "linux",
+    "windows",
+    "macos"
+  ],
+  "additionalProperties": false
+}

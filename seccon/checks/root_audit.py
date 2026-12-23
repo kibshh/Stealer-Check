@@ -6,12 +6,17 @@ import re
 import time
 from pathlib import Path
 
+from .. import datafiles
 from ..models import CheckResult
 from ..util import run, which
 from . import register
 
 SCRIPT = Path(__file__).resolve().parent.parent / "root_audit.sh"
-KNOWN_RKHUNTER_FP = re.compile(r"lwp-request|/etc/\.updated|\.resolv\.conf|/dev/\.lxc|/etc/\.java|hidden directory found: /etc/\.java", re.I)
+
+
+def _known_rkhunter_false_positives() -> re.Pattern:
+    """Warnings matching knowledge/configs/malware/rkhunter_false_positives.toml (case ignored)."""
+    return datafiles.compile_any(datafiles.load("malware/rkhunter_false_positives")["patterns"])
 
 
 def _sections(text: str) -> dict[str, dict]:
@@ -36,10 +41,11 @@ def _rkhunter(sec: dict, res: CheckResult) -> list[str]:
             warnings.append(cur)
         elif cur is not None and line.startswith((" ", "\t")) and line.strip():
             warnings[-1] += " " + line.strip()
+    known_fp = _known_rkhunter_false_positives()
     for w in warnings:
-        if re.search(r"rootkit", w, re.I) and not KNOWN_RKHUNTER_FP.search(w):
+        if re.search(r"rootkit", w, re.I) and not known_fp.search(w):
             sev = "high"
-        elif KNOWN_RKHUNTER_FP.search(w):
+        elif known_fp.search(w):
             sev = "info"
         else:
             sev = "medium"

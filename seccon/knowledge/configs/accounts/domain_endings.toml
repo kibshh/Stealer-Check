@@ -1,0 +1,10 @@
+#:schema ../../schemas/domain-endings.schema.json
+
+# Country domains with two-part endings, so "shop.example.co.uk" counts as the site "example.co.uk".
+# Check your change: .venv/bin/python -m pytest -q tests/test_datafiles.py
+
+two_level_endings = [
+  "ac.uk", "co.il", "co.in", "co.jp", "co.kr", "co.nz", "co.rs", "co.uk",
+  "co.za", "com.ar", "com.au", "com.br", "com.cn", "com.hk", "com.mx", "com.sg",
+  "com.tr", "com.ua", "edu.rs", "gov.uk", "in.rs", "net.au", "org.rs", "org.uk",
+]

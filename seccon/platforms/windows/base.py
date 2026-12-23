@@ -7,6 +7,7 @@ import json
 from datetime import datetime
 from pathlib import Path
 
+from ... import datafiles
 from ...util import HOME, env_path, powershell, run
 from ..base import AntivirusReport, Firewall, Issue, Platform, Updates
 
@@ -94,8 +95,7 @@ class WindowsPlatform(Platform):
         import winreg
 
         items: list[dict] = []
-        run_keys = [r"Software\Microsoft\Windows\CurrentVersion\Run", r"Software\Microsoft\Windows\CurrentVersion\RunOnce",
-                    r"Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Run"]
+        run_keys = datafiles.load("malware/windows_autostart")["run_registry_keys"]
         for hive, hname in ((winreg.HKEY_CURRENT_USER, "HKCU"), (winreg.HKEY_LOCAL_MACHINE, "HKLM")):
             for key in run_keys:
                 try:
@@ -225,26 +225,15 @@ class WindowsPlatform(Platform):
             f["reason"] += " and is signed by " + sig.split("CN=")[-1].split(",")[0] if sig.startswith("Valid") else " and is NOT digitally signed"
 
     # ---- browsers ----------------------------------------------------------------------------
-    def chromium_roots(self) -> list[tuple[str, Path]]:
-        local = env_path("LOCALAPPDATA") or HOME / "AppData" / "Local"
-        return [
-            ("Chrome", local / "Google" / "Chrome" / "User Data"),
-            ("Edge", local / "Microsoft" / "Edge" / "User Data"),
-            ("Brave", local / "BraveSoftware" / "Brave-Browser" / "User Data"),
-            ("Chromium", local / "Chromium" / "User Data"),
-        ]
-
-    def firefox_roots(self) -> list[Path]:
-        roaming = env_path("APPDATA") or HOME / "AppData" / "Roaming"
-        return [roaming / "Mozilla" / "Firefox"]
+    def path_variables(self) -> dict[str, Path]:
+        return {"APPDATA": env_path("APPDATA") or HOME / "AppData" / "Roaming",
+                "LOCALAPPDATA": env_path("LOCALAPPDATA") or HOME / "AppData" / "Local"}
 
     def forced_extension_policies(self) -> list[str]:
         import winreg
 
         forced: list[str] = []
-        keys = [r"Software\Policies\Google\Chrome", r"Software\Policies\Microsoft\Edge",
-                r"Software\Policies\BraveSoftware\Brave", r"Software\Policies\Chromium",
-                r"Software\Policies\Mozilla\Firefox"]
+        keys = datafiles.load("extensions/policy_locations")["windows_registry_keys"]
         for hive, hname in ((winreg.HKEY_LOCAL_MACHINE, "HKLM"), (winreg.HKEY_CURRENT_USER, "HKCU")):
             for base in keys:
                 for sub in ("ExtensionInstallForcelist", r"Extensions\Install"):
@@ -269,15 +258,3 @@ class WindowsPlatform(Platform):
                 except (OSError, ValueError):
                     pass
         return forced
-
-    # ---- credential files ------------------------------------------------------------------------
-    def app_credential_paths(self) -> list[tuple[str, Path]]:
-        roaming = env_path("APPDATA") or HOME / "AppData" / "Roaming"
-        return [
-            ("Telegram Desktop session", roaming / "Telegram Desktop" / "tdata"),
-            ("Discord desktop session", roaming / "discord" / "Local Storage"),
-            ("FileZilla saved servers (plaintext passwords)", roaming / "FileZilla" / "sitemanager.xml"),
-            ("Exodus wallet", roaming / "Exodus"),
-            ("Electrum wallet", roaming / "Electrum" / "wallets"),
-            ("Steam session", Path("C:/Program Files (x86)/Steam/config/loginusers.vdf")),
-        ]

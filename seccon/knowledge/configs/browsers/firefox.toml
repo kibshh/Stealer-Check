@@ -1,0 +1,14 @@
+#:schema ../../schemas/firefox-folders.schema.json
+
+# Firefox profile folders per OS (the folder that contains profiles.ini).
+# Folders that don't exist are skipped.
+# Paths: ~ = home folder; %APPDATA% / %LOCALAPPDATA% = Windows app data folders; use "/" everywhere.
+# Check your change: .venv/bin/python -m pytest -q tests/test_datafiles.py
+
+linux = [
+  "~/.mozilla/firefox",
+  "~/snap/firefox/common/.mozilla/firefox",
+  "~/.var/app/org.mozilla.firefox/.mozilla/firefox",
+]
+windows = ["%APPDATA%/Mozilla/Firefox"]
+macos = ["~/Library/Application Support/Firefox"]

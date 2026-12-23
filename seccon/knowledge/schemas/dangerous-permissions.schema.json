@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Dangerous extension permissions",
+  "description": "Extension permissions that let an extension steal sessions or spy on you.",
+  "type": "object",
+  "properties": {
+    "permission": {
+      "type": "array",
+      "description": "One [[permission]] block per permission",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Permission name from the manifest"
+          },
+          "allows": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Completes: This extension can ..."
+          }
+        },
+        "required": [
+          "name",
+          "allows"
+        ],
+        "additionalProperties": false,
+        "description": "One permission: its manifest name and what it allows"
+      }
+    }
+  },
+  "required": [
+    "permission"
+  ],
+  "additionalProperties": false
+}

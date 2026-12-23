@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Extension policy locations",
+  "description": "Where administrators (or malware) can force-install browser extensions.",
+  "type": "object",
+  "properties": {
+    "linux_chromium_folders": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "description": "One folder, e.g. /etc/opt/chrome/policies/managed"
+      },
+      "description": "Linux folders with Chromium policy JSON files"
+    },
+    "linux_firefox_files": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "description": "One file path, e.g. /etc/firefox/policies/policies.json"
+      },
+      "description": "Linux paths of Firefox policies.json files"
+    },
+    "windows_registry_keys": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "description": "One key path without the HKLM\\ / HKCU\\ prefix, e.g. Software\\Policies\\Google\\Chrome"
+      },
+      "description": "Windows registry policy keys of each browser (read in HKLM and HKCU; their ExtensionInstallForcelist and Extensions\\Install subkeys are checked)"
+    }
+  },
+  "required": [
+    "linux_chromium_folders",
+    "linux_firefox_files",
+    "windows_registry_keys"
+  ],
+  "additionalProperties": false
+}

@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Fallback account steps",
+  "description": "Steps used for every site without a block in sites/, or whose block lacks these steps. {domain} is replaced with the site's domain.",
+  "type": "object",
+  "properties": {
+    "password": {
+      "type": "string",
+      "minLength": 1,
+      "description": "password step; must contain {domain}",
+      "pattern": "\\{domain\\}"
+    },
+    "sessions": {
+      "type": "string",
+      "minLength": 1,
+      "description": "sessions step; must contain {domain}",
+      "pattern": "\\{domain\\}"
+    },
+    "twofa": {
+      "type": "string",
+      "minLength": 1,
+      "description": "twofa step; must contain {domain}",
+      "pattern": "\\{domain\\}"
+    },
+    "best_2fa": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Default best second factor"
+    }
+  },
+  "required": [
+    "password",
+    "sessions",
+    "twofa",
+    "best_2fa"
+  ],
+  "additionalProperties": false
+}

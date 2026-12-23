@@ -1,0 +1,45 @@
+#:schema ../../schemas/dangerous-permissions.schema.json
+
+# Extension permissions that let an extension steal sessions or spy on you.
+# allows completes the sentence "This extension can ...".
+# Check your change: .venv/bin/python -m pytest -q tests/test_datafiles.py
+
+[[permission]]
+name = "cookies"
+allows = "read your login cookies"
+
+[[permission]]
+name = "debugger"
+allows = "fully control pages via the debugger"
+
+[[permission]]
+name = "nativeMessaging"
+allows = "talk to programs installed on your computer"
+
+[[permission]]
+name = "proxy"
+allows = "route your traffic through a proxy"
+
+[[permission]]
+name = "webRequestBlocking"
+allows = "intercept and modify web traffic"
+
+[[permission]]
+name = "management"
+allows = "manage other extensions"
+
+[[permission]]
+name = "clipboardRead"
+allows = "read your clipboard"
+
+[[permission]]
+name = "privacy"
+allows = "change privacy settings"
+
+[[permission]]
+name = "webAuthenticationProxy"
+allows = "intercept passkey/WebAuthn logins"
+
+[[permission]]
+name = "declarativeNetRequestWithHostAccess"
+allows = "rewrite web traffic"

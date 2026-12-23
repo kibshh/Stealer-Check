@@ -239,7 +239,7 @@ def test_clam_scan_timeout_end_to_end(tmp_path, monkeypatch):
                     "sys.stdout.flush(); time.sleep(30)\n")
     fake.chmod(0o755)
     monkeypatch.setattr(lb, "which", lambda name: str(fake) if name == "clamscan" else None)
-    monkeypatch.setattr(lb, "HOME", home)
+    monkeypatch.setattr("seccon.platforms.base.HOME", home)  # "~" in data-file paths
     monkeypatch.setattr(lb, "CLAM_FULL_TIMEOUT", 1)
     monkeypatch.setattr(lb.LinuxPlatform, "_clam_db_age_days", staticmethod(lambda: 0.5))
     ctx = SimpleNamespace(platform=lb.LinuxPlatform({}), config={}, store=None, data_dir=None)

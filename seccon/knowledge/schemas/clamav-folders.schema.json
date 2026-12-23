@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ClamAV scan folders",
+  "description": "Linux: what the ClamAV scans cover. Folders that don't exist are skipped. Paths: ~ = home folder, %APPDATA% / %LOCALAPPDATA% = Windows app data folders, use / everywhere.",
+  "type": "object",
+  "properties": {
+    "quick_scan": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "description": "One folder, e.g. ~/Downloads"
+      },
+      "description": "Folders the quick scan covers (plus the extra folders from the Settings page)"
+    },
+    "full_scan": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "description": "One folder, e.g. ~"
+      },
+      "description": "Folders the full scan covers"
+    }
+  },
+  "required": [
+    "quick_scan",
+    "full_scan"
+  ],
+  "additionalProperties": false
+}

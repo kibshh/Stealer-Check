@@ -1,0 +1,7 @@
+#:schema ../../schemas/important-categories.schema.json
+
+# Accounts in these categories are treated as most important: shown first and
+# warned about more strongly. Each name must match a file in sites/ (without .toml).
+# Check your change: .venv/bin/python -m pytest -q tests/test_datafiles.py
+
+categories = ["email", "social", "finance", "dev", "passwords"]

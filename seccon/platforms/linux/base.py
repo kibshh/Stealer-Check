@@ -10,12 +10,10 @@ import shlex
 import time
 from pathlib import Path
 
+from ... import datafiles
 from ...util import HOME, read_json, run, run_lines, which
 from ..base import AntivirusReport, Firewall, Issue, Platform
 
-PROFILE_FILES = [".bashrc", ".bash_profile", ".profile", ".zshrc", ".zprofile", ".bash_login", ".bash_logout"]
-SYSTEM_AUTOSTART = ("/etc/xdg/autostart/", "/etc/systemd/system/", "/etc/cron.d/", "/etc/cron.daily/",
-                    "/etc/cron.hourly/", "/etc/profile.d/")
 
 
 def parse_unowned(output: str) -> set[str]:
@@ -171,6 +169,46 @@ class ClamProgress:
 class LinuxPlatform(Platform):
     family = "linux"
     has_unix_permissions = True
+    data_key = ""  # file knowledge/configs/linux/<data_key>.toml; "" = unknown distribution (generic advice)
+
+    # ---- distro facts from knowledge/configs/linux/<data_key>.toml --------------------------------
+    @classmethod
+    def distro_data(cls) -> dict:
+        return datafiles.load_folder("linux").get(cls.data_key, {}) if cls.data_key else {}
+
+    @classmethod
+    def distro_ids(cls) -> set[str]:
+        """os-release IDs this family handles (used by platforms.select)."""
+        return set(cls.distro_data().get("ids", []))
+
+    @property
+    def ids(self) -> set[str]:
+        return self.distro_ids()
+
+    @property
+    def install_prefix(self) -> str | None:
+        return self.distro_data().get("install_command") or None
+
+    @property
+    def package_renames(self) -> dict[str, list[str]]:
+        return self.distro_data().get("package_names", {})
+
+    @property
+    def not_packaged(self) -> set[str]:
+        return set(self.distro_data().get("not_in_official_repos", []))
+
+    @property
+    def upgrade_command(self) -> str | None:
+        d = self.distro_data()
+        cmd = d.get("upgrade_command_for", {}).get(self.id) or d.get("upgrade_command")
+        if not cmd:
+            return None
+        extras = [text for program, text in d.get("upgrade_also", {}).items() if which(program)]
+        return cmd + "".join(f"   (also: {text})" for text in extras)
+
+    @property
+    def auto_updates_hint(self) -> str:
+        return self.distro_data().get("auto_updates_hint") or Platform.auto_updates_hint
 
     # ---- packages (subclasses add the package manager) -------------------------
     def reboot_needed(self) -> bool:
@@ -233,6 +271,8 @@ class LinuxPlatform(Platform):
 
     @property
     def ssh_unit(self) -> str:
+        if self.distro_data().get("ssh_service"):
+            return self.distro_data()["ssh_service"]
         for d in ("/usr/lib/systemd/system", "/lib/systemd/system", "/etc/systemd/system"):
             if Path(d, "ssh.service").exists():
                 return "ssh"
@@ -306,7 +346,7 @@ class LinuxPlatform(Platform):
     def _shell_startup(self, items: list[dict]) -> None:
         from ...util import suspicious_reasons
 
-        for name in PROFILE_FILES:
+        for name in datafiles.load("malware/linux_autostart")["shell_startup_files"]:
             f = HOME / name
             try:
                 lines = f.read_text(encoding="utf-8", errors="replace").splitlines()
@@ -324,7 +364,7 @@ class LinuxPlatform(Platform):
     def _system_autostart(self, items: list[dict]) -> None:
         """System-wide locations: only files no installed package owns are worth a look."""
         candidates = []
-        for d in SYSTEM_AUTOSTART:
+        for d in datafiles.load("malware/linux_autostart")["system_folders"]:
             p = Path(d)
             if p.is_dir():
                 candidates += [str(f) for f in sorted(p.iterdir())
@@ -342,10 +382,12 @@ class LinuxPlatform(Platform):
                               "command": _file_command(f), "path": path, "base": "low"})
 
     # ---- antivirus: ClamAV ------------------------------------------------------------
-    def _clam_quick_paths(self, extra: list[str]) -> list[str]:
-        paths = [HOME / "Downloads", HOME / "Desktop", HOME / ".config" / "autostart", HOME / ".local" / "bin",
-                 HOME / ".local" / "share" / "applications", Path("/tmp"), Path("/var/tmp"), Path("/dev/shm")]
-        paths += [Path(p).expanduser() for p in extra]
+    def _clam_paths(self, full: bool, extra: list[str]) -> list[str]:
+        """Scan folders from knowledge/configs/malware/clamav_folders.toml; the quick scan adds the user's extra folders."""
+        conf = datafiles.load("malware/clamav_folders")
+        paths = [self.expand_path(p) for p in conf["full_scan" if full else "quick_scan"]]
+        if not full:
+            paths += [Path(p).expanduser() for p in extra]
         return [str(p) for p in paths if p.exists()]
 
     @staticmethod
@@ -376,7 +418,7 @@ class LinuxPlatform(Platform):
             rep.issues.append(Issue("medium", f"ClamAV signatures are {age:.0f} days old", "Old signatures miss new malware.",
                                     "Run: sudo freshclam. To keep them updated, enable the update service: "
                                     "sudo systemctl enable --now clamav-freshclam  (the service name can differ on some distributions)"))
-        targets = [str(HOME), "/tmp", "/var/tmp", "/dev/shm"] if full else self._clam_quick_paths(extra_paths)
+        targets = self._clam_paths(full, extra_paths)
         rep.data["scanned_paths"] = targets
         # no -i: clamscan prints a line per file, so a timed-out scan can still report what it covered
         cmd = [exe, "-r", "--max-filesize=200M", "--max-scansize=400M", "--cross-fs=no", *targets]
@@ -428,40 +470,8 @@ class LinuxPlatform(Platform):
         return bool(exe) and cmd.startswith("[") and cmd.rstrip().endswith("]")
 
     # ---- browsers ------------------------------------------------------------------------
-    def chromium_roots(self) -> list[tuple[str, Path]]:
-        cfg = HOME / ".config"
-        return [
-            ("Chrome", cfg / "google-chrome"),
-            ("Edge", cfg / "microsoft-edge"),
-            ("Brave", cfg / "BraveSoftware" / "Brave-Browser"),
-            ("Chromium", cfg / "chromium"),
-            ("Chromium", HOME / "snap" / "chromium" / "common" / "chromium"),  # snap
-            ("Chrome", HOME / ".var" / "app" / "com.google.Chrome" / "config" / "google-chrome"),  # flatpak
-            ("Edge", HOME / ".var" / "app" / "com.microsoft.Edge" / "config" / "microsoft-edge"),  # flatpak
-        ]
-
-    def firefox_roots(self) -> list[Path]:
-        return [
-            HOME / ".mozilla" / "firefox",
-            HOME / "snap" / "firefox" / "common" / ".mozilla" / "firefox",  # snap (Ubuntu's default Firefox)
-            HOME / ".var" / "app" / "org.mozilla.firefox" / ".mozilla" / "firefox",  # flatpak
-        ]
-
     def forced_extension_policies(self) -> list[str]:
-        chromium_dirs = ["/etc/opt/chrome/policies/managed", "/etc/chromium/policies/managed",
-                         "/etc/chromium-browser/policies/managed", "/etc/opt/edge/policies/managed",
-                         "/etc/brave/policies/managed"]
-        files = [f for d in map(Path, chromium_dirs) if d.is_dir() for f in d.glob("*.json")]
-        firefox = [f for f in map(Path, ["/etc/firefox/policies/policies.json", "/usr/lib/firefox/distribution/policies.json"]) if f.exists()]
+        pol = datafiles.load("extensions/policy_locations")
+        files = [f for d in map(Path, pol["linux_chromium_folders"]) if d.is_dir() for f in d.glob("*.json")]
+        firefox = [f for f in map(Path, pol["linux_firefox_files"]) if f.exists()]
         return _json_policy_entries(files, firefox=False) + _json_policy_entries(firefox, firefox=True)
-
-    # ---- credential files -------------------------------------------------------------------
-    def app_credential_paths(self) -> list[tuple[str, Path]]:
-        return [
-            ("FileZilla saved servers (plaintext passwords)", HOME / ".config" / "filezilla" / "sitemanager.xml"),
-            ("Exodus wallet", HOME / ".config" / "Exodus"),
-            ("Electrum wallet", HOME / ".electrum" / "wallets"),
-            ("Telegram Desktop session", HOME / ".local" / "share" / "TelegramDesktop" / "tdata"),
-            ("Discord desktop session", HOME / ".config" / "discord" / "Local Storage"),
-            ("Steam session", HOME / ".steam" / "steam" / "config" / "loginusers.vdf"),
-        ]

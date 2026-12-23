@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Linux autostart locations",
+  "description": "Linux: where programs can start themselves automatically.",
+  "type": "object",
+  "properties": {
+    "shell_startup_files": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "description": "One file, e.g. ~/.bashrc"
+      },
+      "description": "Files in the home folder checked for suspicious commands and alias tricks"
+    },
+    "system_folders": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "description": "One folder, e.g. /etc/systemd/system"
+      },
+      "description": "Folders where files that no installed package owns are listed"
+    }
+  },
+  "required": [
+    "shell_startup_files",
+    "system_folders"
+  ],
+  "additionalProperties": false
+}

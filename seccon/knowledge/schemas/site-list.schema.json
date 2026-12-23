@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Sites of one category",
+  "description": "Sites of one category (the file name is the category): how to spot a login, and how to secure the account.",
+  "type": "object",
+  "properties": {
+    "site": {
+      "type": "array",
+      "description": "One [[site]] block per site",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "properties": {
+          "domain": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Main domain, lowercase, without www. or https://",
+            "pattern": "^(?!www\\.)[a-z0-9-]+(\\.[a-z0-9-]+)+$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "description": "How the site is shown on the pages"
+          },
+          "session_cookies": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "description": "One cookie NAME, e.g. sessionid"
+            },
+            "description": "Names of the cookies that keep you logged in (never values)"
+          },
+          "password": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Where to change the password (menu steps with →)"
+          },
+          "sessions": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Where to see and log out other sessions"
+          },
+          "twofa": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Where to turn on two-factor login"
+          },
+          "best_2fa": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The best second factor this site offers"
+          }
+        },
+        "required": [
+          "domain",
+          "name"
+        ],
+        "additionalProperties": false,
+        "description": "One website: domain and name, plus optional login cookie names and security steps"
+      }
+    }
+  },
+  "required": [
+    "site"
+  ],
+  "additionalProperties": false
+}

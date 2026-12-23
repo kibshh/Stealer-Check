@@ -1,0 +1,21 @@
+#:schema ../../schemas/linux-distro.schema.json
+
+# The opensuse family of Linux distributions: commands and advice.
+# Used when ID or ID_LIKE in /etc/os-release is one of `ids`. Fields:
+#   ids                    os-release IDs of this family
+#   install_command        prefix of the install command; package names are appended
+#   package_names          optional: packages named differently here than on Debian
+#   not_in_official_repos  optional: packages only in community repositories
+#   upgrade_command        command that installs all updates
+#   upgrade_command_for    optional: a different upgrade command for specific IDs
+#   upgrade_also           optional: program = extra advice, shown if that program is installed
+#   auto_updates_hint      optional: how to turn on automatic security updates
+#   ssh_service            optional: systemd name of the SSH server (detected if missing)
+# A new family also needs a small code change: see docs/platform-adapters.md.
+# Check your change: .venv/bin/python -m pytest -q tests/test_datafiles.py
+
+ids = ["opensuse", "opensuse-leap", "opensuse-tumbleweed", "suse", "sles", "sled"]
+install_command = "sudo zypper install"
+upgrade_command = "sudo zypper update"
+upgrade_command_for = { "opensuse-tumbleweed" = "sudo zypper dup" }
+ssh_service = "sshd"

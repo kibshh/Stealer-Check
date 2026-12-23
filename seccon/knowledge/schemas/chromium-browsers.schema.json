@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Chromium-based browser folders",
+  "description": "Chromium-based browsers and their \"User Data\" folders per OS. Paths: ~ = home folder, %APPDATA% / %LOCALAPPDATA% = Windows app data folders, use / everywhere.",
+  "type": "object",
+  "properties": {
+    "browser": {
+      "type": "array",
+      "description": "One [[browser]] block per browser",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Browser name shown on the pages"
+          },
+          "linux": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "description": "One folder, e.g. ~/.config/google-chrome"
+            },
+            "description": "\"User Data\" folders on Linux (folders that don't exist are skipped). Paths: ~ = home folder, %APPDATA% / %LOCALAPPDATA% = Windows app data folders, use / everywhere."
+          },
+          "windows": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "description": "One folder, e.g. %LOCALAPPDATA%/Google/Chrome/User Data"
+            },
+            "description": "\"User Data\" folders on Windows (folders that don't exist are skipped). Paths: ~ = home folder, %APPDATA% / %LOCALAPPDATA% = Windows app data folders, use / everywhere."
+          },
+          "macos": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "description": "One folder, e.g. ~/Library/Application Support/Google/Chrome"
+            },
+            "description": "\"User Data\" folders on macOS (folders that don't exist are skipped). Paths: ~ = home folder, %APPDATA% / %LOCALAPPDATA% = Windows app data folders, use / everywhere."
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false,
+        "description": "One browser: its name and its \"User Data\" folder(s) per OS (at least one OS)"
+      }
+    }
+  },
+  "required": [
+    "browser"
+  ],
+  "additionalProperties": false
+}

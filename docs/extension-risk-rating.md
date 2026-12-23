@@ -1,6 +1,6 @@
 # Extension risk rating and policy detection
 
-**Code:** `seccon/checks/browser_extensions.py`; force-install policy locations from `Platform.forced_extension_policies()` (policy JSON files on Linux, registry on Windows)
+**Code:** `seccon/checks/browser_extensions.py`; force-install policy locations from `Platform.forced_extension_policies()` (policy JSON files on Linux, registry on Windows). **Data:** `seccon/knowledge/configs/extensions/` (dangerous permissions, "all websites" patterns, password manager IDs, policy locations)
 
 ## Collecting Chromium extensions
 1. `<profile>/Extensions/<id>/<version>/manifest.json`. When several version folders exist, the newest by mtime wins.
@@ -22,11 +22,11 @@ From `<profile>/extensions.json → addons[]`, with `type == "extension"`. Built
 | access to all sites, **or** a dangerous permission | low |
 | otherwise | info |
 
-"All sites" means `<all_urls>`, `*://*/*`, `http(s)://*/*` and similar. Dangerous permissions: `cookies`, `debugger`, `nativeMessaging`, `proxy`, `webRequestBlocking`, `management`, `clipboardRead`, `privacy`, `webAuthenticationProxy`, `declarativeNetRequestWithHostAccess`. Disabled extensions are capped at low.
+"All sites" means `<all_urls>`, `*://*/*`, `http(s)://*/*` and similar. Dangerous permissions (`extensions/dangerous_permissions.toml`, each with the text shown after "can …"): `cookies`, `debugger`, `nativeMessaging`, `proxy`, `webRequestBlocking`, `management`, `clipboardRead`, `privacy`, `webAuthenticationProxy`, `declarativeNetRequestWithHostAccess`. Disabled extensions are capped at low.
 
 Medium and high become individual findings. Low "reads every website" extensions are grouped into one finding per profile.
 
-**Password managers** (Bitwarden, 1Password, LastPass and Dashlane IDs in `PASSWORD_MANAGERS`) get a dedicated **info** finding instead. Their permissions are expected, so the advice is about vault timeout, and about removing the extension if the vault is only used on the phone.
+**Password managers** (Bitwarden, 1Password, LastPass and Dashlane IDs in `extensions/password_managers.toml`) get a dedicated **info** finding instead. Their permissions are expected, so the advice is about vault timeout, and about removing the extension if the vault is only used on the phone.
 
 ## Force-install policies
 Malware (especially on Windows) installs extensions via enterprise policy so the user can't remove them. The check looks for:

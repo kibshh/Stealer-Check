@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Two-part domain endings",
+  "description": "Country domains with two-part endings, so shop.example.co.uk counts as the site example.co.uk.",
+  "type": "object",
+  "properties": {
+    "two_level_endings": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "^[a-z]+\\.[a-z]+$",
+        "description": "One ending without a leading dot, e.g. co.uk"
+      },
+      "description": "Two-part domain endings, e.g. co.uk, com.au"
+    }
+  },
+  "required": [
+    "two_level_endings"
+  ],
+  "additionalProperties": false
+}

@@ -16,3 +16,5 @@
 - **Don't set `Referrer-Policy: no-referrer`:** browsers then send `Origin: null` on same-origin form POSTs and the Origin guard rejects them ("Cross-site request blocked"). Test clients don't send `Origin`, so only `tests/test_app.py`, which sets it explicitly, catches this.
 - **CSP blocks inline styles,** so progress bar widths are set from `data-pct` in `app.js`.
 - **HIBP API returns 404 for "not found"** (not an error), and 401/403 when a subscription lapses. Those are what trigger the free-provider fallback.
+- **Data files are cached:** `datafiles.load()` and a few derived builders (`sites.all_sites`, `util._two_level_endings`, `util._suspicious_commands`, `browser_sessions._login_name_rules`) use `lru_cache`. Edits to `seccon/knowledge/` need a console restart, and tests that point `datafiles.KNOWLEDGE_DIR` elsewhere must call `datafiles.clear_caches()` and clear the derived ones too.
+- **The knowledge folder is `seccon/knowledge/`, not `data/`:** `.gitignore` excludes every `data/` folder as a safety net against committing personal data. A folder named `data/` would silently never be committed.

@@ -1,9 +1,9 @@
 # Browser profile discovery and read-only DB access
 
-**Code:** `seccon/browsers.py`; the per-OS folders come from the platform adapter (`chromium_roots()` / `firefox_roots()` in `seccon/platforms/*/base.py`)
+**Code:** `seccon/browsers.py`; the per-OS folders come from `seccon/knowledge/configs/browsers/chromium.toml` and `firefox.toml`, read by `Platform.chromium_roots()` / `firefox_roots()` in `seccon/platforms/base.py`
 
 ## Chromium family (Chrome, Edge, Brave, Chromium)
-`chromium_roots()` lists each browser's "User Data" folder per OS:
+`chromium_roots()` lists each browser's "User Data" folder per OS (one `[[browser]]` block per browser in `chromium.toml`; add a block to support another Chromium-based browser):
 
 | | Linux | Windows | macOS |
 |---|---|---|---|
@@ -37,5 +37,5 @@ sqlite3.connect(path.resolve().as_uri() + "?mode=ro&immutable=1", uri=True)
 
 No database is copied anywhere. Copies would leave secret blobs (encrypted cookies) in temp folders.
 
-## BROWSER_EXES
-The set of executable names that legitimately open browser files. `processes.py` uses it to tell browsers apart from possible stealers.
+## Browser program names
+`browser_programs()`: the set of executable names (`knowledge/configs/browsers/programs.toml`) that legitimately open browser files. `processes.py` uses it to tell browsers apart from possible stealers.

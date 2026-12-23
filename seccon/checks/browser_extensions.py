@@ -7,34 +7,26 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from .. import datafiles
 from ..browsers import Profile, chromium_prefs, discover, read_json
 from ..models import CheckResult
 from . import register
 
-BROAD = {"<all_urls>", "*://*/*", "http://*/*", "https://*/*", "*://*/", "file:///*"}
-DANGEROUS = {
-    "cookies": "read your login cookies",
-    "debugger": "fully control pages via the debugger",
-    "nativeMessaging": "talk to programs installed on your computer",
-    "proxy": "route your traffic through a proxy",
-    "webRequestBlocking": "intercept and modify web traffic",
-    "management": "manage other extensions",
-    "clipboardRead": "read your clipboard",
-    "privacy": "change privacy settings",
-    "webAuthenticationProxy": "intercept passkey/WebAuthn logins",
-    "declarativeNetRequestWithHostAccess": "rewrite web traffic",
-}
-NOTABLE = {"webRequest", "history", "tabs", "scripting", "downloads", "browsingData", "topSites", "pageCapture", "tabCapture", "desktopCapture", "identity"}
+# Permission ratings and password manager IDs: seccon/knowledge/configs/extensions/
 
-PASSWORD_MANAGERS = {
-    "nngceckbapebfimnlniiiahkandclblb",            # Bitwarden (Chrome Web Store)
-    "jbkfoedolllekgbhcbcoahefnbanhhlh",            # Bitwarden (Edge Add-ons)
-    "{446900e4-71c2-419f-a6a7-df9c091e268b}",      # Bitwarden (Firefox)
-    "aeblfdkhhhdcdjpifhhbdiojplfjncoa",            # 1Password
-    "{d634138d-c276-4fc8-924b-40a0ea21d284}",      # 1Password (Firefox)
-    "hdokiejnpimakedhajhdlcegeplioahd",            # LastPass
-    "fdjamakpfbbddfjaooikfcpapjohcfmg",            # Dashlane
-}
+
+def _data() -> dict:
+    """Dangerous permissions as {name: what it allows}, plus broad host patterns and password manager IDs."""
+    return {
+        "dangerous_permissions": {p["name"]: p["allows"] for p in datafiles.load("extensions/dangerous_permissions")["permission"]},
+        "broad_host_patterns": datafiles.load("extensions/broad_host_patterns")["patterns"],
+        "password_manager": datafiles.load("extensions/password_managers")["password_manager"],
+    }
+
+
+def _password_manager_ids() -> set[str]:
+    return {p["id"] for p in _data()["password_manager"]}
+
 
 # Chromium "location" values
 LOC = {1: "Web Store / user", 2: "external file", 3: "external registry", 4: "unpacked (developer mode)",
@@ -55,29 +47,31 @@ def _resolve_name(name: str, ext_dir: Path, manifest: dict) -> str:
 
 
 def _hosts_broad(hosts: list[str]) -> bool:
+    broad = set(_data()["broad_host_patterns"])
     for h in hosts:
-        if h in BROAD or h.startswith("*://*/") or h.startswith("http://*/") or h.startswith("https://*/"):
+        if h in broad or h.startswith("*://*/") or h.startswith("http://*/") or h.startswith("https://*/"):
             return True
     return False
 
 
 def _rate(perms: list[str], hosts: list[str], sideloaded: bool, unsigned: bool) -> tuple[str, list[str]]:
     reasons = []
+    dangerous = _data()["dangerous_permissions"]
     broad = _hosts_broad(hosts)
     if broad:
         reasons.append("can read and change data on all websites")
     for p in perms:
-        if p in DANGEROUS:
-            reasons.append(f"can {DANGEROUS[p]}")
+        if p in dangerous:
+            reasons.append(f"can {dangerous[p]}")
     if sideloaded:
         reasons.append("not installed from the official store")
     if unsigned:
         reasons.append("not signed by Mozilla")
     if sideloaded or unsigned:
         return "high", reasons
-    if broad and any(p in DANGEROUS for p in perms):
+    if broad and any(p in dangerous for p in perms):
         return "medium", reasons
-    if broad or any(p in DANGEROUS for p in perms):
+    if broad or any(p in dangerous for p in perms):
         return "low", reasons
     return "info", reasons
 
@@ -180,12 +174,13 @@ def check(ctx) -> CheckResult:
     res = CheckResult()
     profiles = discover()
     res.data["profiles"] = []
+    password_managers = _password_manager_ids()
     for prof in profiles:
         exts = _chromium_extensions(prof) if prof.engine == "chromium" else _firefox_extensions(prof)
         exts.sort(key=lambda e: ["critical", "high", "medium", "low", "info"].index(e["severity"]))
         res.data["profiles"].append({"label": prof.label, "extensions": exts})
         for e in exts:
-            if e["id"] in PASSWORD_MANAGERS:
+            if e["id"] in password_managers:
                 res.add("info", f"{prof.label}: password manager extension “{e['name']}” is installed",
                         "Its broad permissions are normal for a password manager. Note: if this computer gets infected while "
                         "the vault is unlocked, malware can read it.",

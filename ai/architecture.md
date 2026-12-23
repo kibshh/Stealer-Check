@@ -11,17 +11,23 @@ seccon/
   config.py          data_dir() plus config.json (emails, extra scan paths, HIBP check timestamps)
   keystore.py        HIBP API key in the OS keyring (env var override)
   browsers.py        Browser profile discovery plus read-only SQLite opening
-  sites.py           Knowledge base: known session cookies + security steps per site
+  sites.py           Site knowledge base loader: Site objects and steps_for() from knowledge/configs/sites/ + accounts/
+  datafiles.py       Loads knowledge/configs/<topic>/<name>.toml, validates against its JSON Schema (cached)
+  knowledge/         Editable knowledge, no code. configs/: sites/ (one file per category), accounts/,
+                     browsers/, extensions/, credentials/, malware/, linux/ (one file per family).
+                     schemas/: one JSON Schema per kind of file.
+                     See CONTRIBUTING.md, docs/data-files.md
   util.py            run()/powershell(), PLATFORM, read_json(), time converters, site_of(), suspicious_reasons()
   platforms/         OS/distro adapters; checks use them via ctx.platform (see docs/platform-adapters.md)
-    base.py          Platform interface with "unknown" defaults; Issue, Updates, Firewall, AntivirusReport
+    base.py          Platform interface with "unknown" defaults; Issue, Updates, Firewall, AntivirusReport;
+                     data-file path helpers (expand_path, os_paths) and browser roots from knowledge/configs/browsers/
     linux/           base.py (shared Linux + fallback), debian.py, fedora.py, opensuse.py, arch.py
     windows/         registry, PowerShell, Defender, Authenticode
-    macos/           browser locations only
+    macos/           name only (browser locations come from knowledge/configs/browsers/)
   root_audit.sh      Run as root via pkexec: rkhunter, chkrootkit, lynis with @@@ markers
   templates/         Jinja2 pages; macros.html holds the shared card/finding components
   static/            style.css and app.js (no inline JS/CSS allowed, because of the CSP)
-tests/               pytest for parsers and heuristics (no I/O on the real machine)
+tests/               pytest for parsers, heuristics and data files (no I/O on the real machine)
 docs/                One markdown file per mechanism, start at READING_ORDER.md
 ```
 

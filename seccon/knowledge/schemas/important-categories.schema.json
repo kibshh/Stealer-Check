@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Important account categories",
+  "description": "Accounts in these categories are shown first and warned about more strongly.",
+  "type": "object",
+  "properties": {
+    "categories": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "description": "One category, e.g. email (for sites/email.toml)"
+      },
+      "description": "Category names, in display order. Each must match a file in sites/ (without .toml)"
+    }
+  },
+  "required": [
+    "categories"
+  ],
+  "additionalProperties": false
+}

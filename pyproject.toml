@@ -17,6 +17,11 @@ dependencies = [
   "python-multipart>=0.0.9",
 ]
 
+[project.optional-dependencies]
+# Tests only: jsonschema checks that knowledge/schemas/*.json are standard JSON Schema.
+# The console itself validates with its built-in checker (seccon/datafiles.py).
+test = ["pytest", "jsonschema>=4.18"]
+
 [project.scripts]
 seccon = "seccon.__main__:main"
 
@@ -28,4 +33,4 @@ build-backend = "setuptools.build_meta"
 include = ["seccon*"]
 
 [tool.setuptools.package-data]
-seccon = ["templates/*.html", "static/*", "root_audit.sh"]
+seccon = ["templates/*.html", "static/*", "root_audit.sh", "knowledge/configs/*/*.toml", "knowledge/schemas/*.json"]

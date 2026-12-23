@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import functools
 import json
 import os
 import re
@@ -10,6 +11,8 @@ import threading
 from collections import deque
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+
+from . import datafiles
 
 if sys.platform.startswith("win"):
     PLATFORM = "windows"
@@ -147,11 +150,9 @@ def days_until(dt: datetime | None) -> float | None:
 
 
 # --- domains ------------------------------------------------------------------
-_TWO_LEVEL_SUFFIXES = {
-    "co.uk", "org.uk", "ac.uk", "gov.uk", "com.au", "net.au", "co.nz", "co.jp", "com.br",
-    "com.tr", "co.in", "co.za", "com.mx", "com.ar", "co.rs", "org.rs", "in.rs", "edu.rs",
-    "com.cn", "com.hk", "com.sg", "co.kr", "com.ua", "co.il",
-}
+@functools.lru_cache(maxsize=1)
+def _two_level_endings() -> frozenset[str]:
+    return frozenset(datafiles.load("accounts/domain_endings")["two_level_endings"])
 
 
 def site_of(host: str) -> str:
@@ -165,33 +166,17 @@ def site_of(host: str) -> str:
     if not host or re.fullmatch(r"[\d.]+", host) or ":" in host:
         return host
     parts = host.split(".")
-    if len(parts) >= 3 and ".".join(parts[-2:]) in _TWO_LEVEL_SUFFIXES:
+    if len(parts) >= 3 and ".".join(parts[-2:]) in _two_level_endings():
         return ".".join(parts[-3:])
     return ".".join(parts[-2:])
 
 
 # --- suspicious command lines (shared by persistence/process checks) -----------
-SUSPICIOUS_CMD = [
-    (re.compile(r"(curl|wget)[^|;]*\|\s*(ba|z|da)?sh", re.I), "downloads and runs a script"),
-    (re.compile(r"base64\s+(-d|--decode)", re.I), "decodes hidden (base64) data"),
-    (re.compile(r"/dev/tcp/|\bnc(at)?\b.*\s-e\s|socat\s", re.I), "opens a raw network shell"),
-    (re.compile(r"python[0-9.]*\s+-c\s", re.I), "runs inline Python code"),
-    (re.compile(r"(^|[\s/])(tmp|var/tmp|dev/shm)/", re.I), "runs something from a temporary folder"),
-    (re.compile(r"LD_PRELOAD", re.I), "injects a library into programs"),
-    (re.compile(r"powershell[^\n]*\s-(e|ec|enc|encodedcommand)\s", re.I), "runs encoded PowerShell"),
-    (re.compile(r"powershell[^\n]*-w(indowstyle)?\s+hidden", re.I), "runs a hidden PowerShell window"),
-    (re.compile(r"(iex|invoke-expression|downloadstring|frombase64string|invoke-webrequest|\biwr\b)", re.I),
-     "downloads or executes hidden code"),
-    (re.compile(r"\bmshta(\.exe)?\b", re.I), "uses mshta (common malware launcher)"),
-    (re.compile(r"\b(wscript|cscript)(\.exe)?\b", re.I), "runs a VBScript/JScript file"),
-    (re.compile(r"regsvr32[^\n]*/i:\s*http", re.I), "loads code from the internet via regsvr32"),
-    (re.compile(r"rundll32[^\n]*\\(appdata|temp|users\\public|programdata)\\", re.I),
-     "loads a DLL from a user-writable folder"),
-    (re.compile(r"\\(appdata\\local\\temp|users\\public|windows\\temp)\\", re.I),
-     "runs something from a temporary/public folder"),
-    (re.compile(r"\.(vbs|vbe|js|jse|hta|wsf|scr)(\"|'|\s|$)", re.I), "runs a script file type often used by malware"),
-]
+@functools.lru_cache(maxsize=1)
+def _suspicious_commands() -> list[tuple[re.Pattern, str]]:
+    """(pattern, reason) from knowledge/configs/malware/suspicious_commands.toml; matching ignores case."""
+    return [(re.compile(c["pattern"], re.I), c["reason"]) for c in datafiles.load("malware/suspicious_commands")["command"]]
 
 
 def suspicious_reasons(command: str) -> list[str]:
-    return [reason for rx, reason in SUSPICIOUS_CMD if rx.search(command or "")]
+    return [reason for rx, reason in _suspicious_commands() if rx.search(command or "")]

@@ -10,13 +10,12 @@ from pathlib import Path
 
 import psutil
 
-from ..browsers import BROWSER_EXES, chromium_roots, firefox_roots
+from .. import datafiles
+from ..browsers import browser_programs, chromium_roots, firefox_roots
 from ..models import CheckResult
 from . import register
 
-SENSITIVE_FILES = {"cookies", "login data", "login data for account", "web data", "local state",
-                   "cookies.sqlite", "logins.json", "key4.db", "formhistory.sqlite"}
-BAD_PORTS = {1337, 31337, 4444, 5555, 6666, 6667, 6697, 9001, 9030, 9050, 9150, 12345, 54321}
+# Browser secret file names: knowledge/configs/browsers/secret_files.toml; backdoor ports: knowledge/configs/malware/backdoor_ports.toml
 
 
 def _browser_dirs() -> list[str]:
@@ -30,6 +29,9 @@ def check(ctx) -> CheckResult:
     res = CheckResult()
     me = os.getpid()
     browser_dirs = _browser_dirs()
+    browser_exes = browser_programs()
+    secret_files = set(datafiles.load("browsers/secret_files")["files"])
+    backdoor_ports = set(datafiles.load("malware/backdoor_ports")["ports"])
     flagged: list[dict] = []
     readers: list[dict] = []
     procs: dict[int, dict] = {}
@@ -50,7 +52,7 @@ def check(ctx) -> CheckResult:
             flagged.append({"pid": info["pid"], "name": name, "exe": exe, "cmd": cmd, "severity": sus[0], "reason": sus[1]})
 
         # who has browser secrets open?
-        if info["pid"] == me or Path(exe.replace(" (deleted)", "")).name.lower() in BROWSER_EXES:
+        if info["pid"] == me or Path(exe.replace(" (deleted)", "")).name.lower() in browser_exes:
             continue
         try:
             files = p.open_files()
@@ -58,7 +60,7 @@ def check(ctx) -> CheckResult:
             continue
         for f in files:
             low = f.path.lower().replace("\\", "/")
-            if Path(low).name in SENSITIVE_FILES and any(low.startswith(d) for d in browser_dirs):
+            if Path(low).name in secret_files and any(low.startswith(d) for d in browser_dirs):
                 readers.append({"pid": info["pid"], "name": name, "exe": exe, "file": f.path})
 
     # e.g. Windows: programs in AppData/ProgramData are rated by their digital signature
@@ -80,7 +82,7 @@ def check(ctx) -> CheckResult:
         res.message = "Network connection list needs admin rights on this system; skipped."
     flagged_pids = {f["pid"] for f in flagged if f["severity"] in ("high", "critical")}
     for c in conns:
-        c["suspicious"] = c["port"] in BAD_PORTS or c["pid"] in flagged_pids
+        c["suspicious"] = c["port"] in backdoor_ports or c["pid"] in flagged_pids
 
     res.data.update({"flagged": flagged, "readers": readers, "connections": conns})
 

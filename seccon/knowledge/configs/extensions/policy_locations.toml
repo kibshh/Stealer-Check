@@ -1,0 +1,23 @@
+#:schema ../../schemas/extension-policy-locations.schema.json
+
+# Where administrators (or malware) can force-install browser extensions.
+# Check your change: .venv/bin/python -m pytest -q tests/test_datafiles.py
+
+linux_chromium_folders = [
+  "/etc/opt/chrome/policies/managed",
+  "/etc/chromium/policies/managed",
+  "/etc/chromium-browser/policies/managed",
+  "/etc/opt/edge/policies/managed",
+  "/etc/brave/policies/managed",
+]
+linux_firefox_files = [
+  "/etc/firefox/policies/policies.json",
+  "/usr/lib/firefox/distribution/policies.json",
+]
+windows_registry_keys = [
+  'Software\Policies\Google\Chrome',
+  'Software\Policies\Microsoft\Edge',
+  'Software\Policies\BraveSoftware\Brave',
+  'Software\Policies\Chromium',
+  'Software\Policies\Mozilla\Firefox',
+]

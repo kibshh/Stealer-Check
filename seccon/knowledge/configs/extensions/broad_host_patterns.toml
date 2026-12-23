@@ -1,0 +1,6 @@
+#:schema ../../schemas/broad-host-patterns.schema.json
+
+# Extension host permissions that mean "every website".
+# Check your change: .venv/bin/python -m pytest -q tests/test_datafiles.py
+
+patterns = ["*://*/", "*://*/*", "<all_urls>", "file:///*", "http://*/*", "https://*/*"]

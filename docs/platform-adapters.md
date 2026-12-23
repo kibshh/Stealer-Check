@@ -15,7 +15,7 @@ seccon/platforms/
     opensuse.py      openSUSE, SLE                      (zypper, rpm)
     arch.py          Arch, Manjaro, EndeavourOS, ...    (pacman)
   windows/base.py    WindowsPlatform: registry, PowerShell, Defender, Authenticode
-  macos/base.py      MacOSPlatform: browser locations only so far
+  macos/base.py      MacOSPlatform: name only so far (browser folders come from knowledge/configs/browsers/)
 ```
 
 ## How the adapter is chosen
@@ -23,7 +23,7 @@ seccon/platforms/
 
 1. `util.PLATFORM` gives the family: `windows`, `macos` or `linux`.
 2. On Linux, `/etc/os-release` is read with `platform.freedesktop_os_release()`.
-3. `select()` tries the `ID` first, then each word of `ID_LIKE`, against every adapter's `ids` set. The first match wins.
+3. `select()` tries the `ID` first, then each word of `ID_LIKE`, against every adapter's `distro_ids()` (the `ids` list in its `seccon/knowledge/configs/linux/<family>.toml`). The first match wins.
 4. No match → plain `LinuxPlatform`.
 
 The machine-readable `ID`/`ID_LIKE` fields are used, not the display name, because derivatives declare their parent there:
@@ -41,18 +41,20 @@ The display name (`PRETTY_NAME`, e.g. "Fedora Linux 41") is only used in page te
 ## What lives where
 | Concern | Interface method | Linux base | Distro modules | Windows |
 |---|---|---|---|---|
-| Install / upgrade advice | `install_command`, `install_hint`, `upgrade_hint` | — | prefix, renamed and unpackaged packages | Windows Update |
+| Install / upgrade advice | `install_command`, `install_hint`, `upgrade_hint` | reads `knowledge/configs/linux/<family>.toml` | `data_key` (the file to use) | Windows Update |
 | Pending updates | `pending_updates()` → `Updates` | — | apt / dnf / zypper / pacman, cache-only | days since last hotfix |
 | Automatic updates | `auto_updates()` | — | unattended-upgrades, dnf-automatic | — |
 | Restart needed | `reboot_needed()` | running kernel's modules removed | Debian flag file, `needs-restarting`, `zypper needs-rebooting` | — |
 | Firewall | `firewall()` → `Firewall` | ufw, firewalld, nftables, iptables | — | firewall profiles |
 | Disk encryption | `disk_encrypted()` | LUKS via `lsblk` | — | BitLocker |
-| OS-only settings | `os_specific_hardening()` → `[Issue]` | SSH server, GNOME screen lock, Secure Boot, home permissions | `ssh_unit` name | UAC, Remote Desktop |
+| OS-only settings | `os_specific_hardening()` → `[Issue]` | SSH server, GNOME screen lock, Secure Boot, home permissions | `ssh_service` in the data file | UAC, Remote Desktop |
 | Autostart entries | `autostart_entries()` | XDG, systemd, cron, shell files, `/etc` | package ownership (`unowned()`: dpkg, rpm, pacman) | Run keys, Winlogon, Startup folder, scheduled tasks |
 | Antivirus | `antivirus_scan()` → `AntivirusReport` | ClamAV | ClamAV package names | Defender |
 | Processes | `process_exe`, `classify_exe`, `is_fake_kernel_thread`, `review_unsigned` | `/proc` exe, temp-folder rules | — | AppData rules, Authenticode |
-| Browsers | `chromium_roots`, `firefox_roots`, `forced_extension_policies` | `~/.config`, snap, flatpak; policy JSON files | — | `%LOCALAPPDATA%`; policy registry keys |
-| Credential files | `app_credential_paths` | `~/.local/share`, `~/.config` | — | `%APPDATA%` |
+| Browsers | `chromium_roots`, `firefox_roots` (in `base.py`), `forced_extension_policies` | policy JSON files | — | policy registry |
+| Paths from data files | `path_variables`, `expand_path`, `os_paths` (in `base.py`) | `~` | — | `%APPDATA%`, `%LOCALAPPDATA%` |
+
+Plain facts live in `seccon/knowledge/configs/<topic>/*.toml`, not in the adapters: browser folders, extension policy locations, credential file locations, autostart locations, ClamAV folders, Windows Run keys and distro commands (see [data-files.md](data-files.md)). An adapter knows *how* to read them for its OS. `os_paths(entry)` picks an entry's `linux` / `windows` / `macos` value and expands `~` and `%NAME%`.
 
 ## Rules
 - **Defaults mean "unknown", never "fine" or "bad".** `pending_updates()` returning `None` becomes an info finding ("Couldn't check"), `firewall().on is None` becomes "No firewall detected" at low/info, or info "Couldn't read the … status" when the adapter names a known firewall (`tool`) it couldn't query. An adapter can pin the "off" severity with `Firewall.off_severity` (Windows: high). An unsupported system never gets a false alarm and never crashes.
@@ -61,11 +63,14 @@ The display name (`PRETTY_NAME`, e.g. "Fedora Linux 41") is only used in page te
 - **Pure parsers.** Every parser of command output is a module-level function (`parse_apt_upgradable`, `parse_dnf_security`, ...) tested with sample text in `tests/test_platforms.py`.
 - **Windows-only imports** (`winreg`) stay inside methods, so every adapter imports on every OS.
 
-## Adding a distribution family
-1. Create `seccon/platforms/linux/<family>.py` with a `LinuxPlatform` subclass.
-2. Set `ids` (os-release IDs), `install_prefix`, `upgrade_command`, and override what differs: `pending_updates`, `auto_updates`, `reboot_needed`, `unowned`, `package_renames`, `not_packaged`, `ssh_unit`.
-3. Add the class to `DISTROS` in `seccon/platforms/linux/__init__.py`.
-4. Add an os-release case to `test_select_linux_adapter` and tests for each new parser.
+## Adding a distribution or a family
+- **A derivative of a supported family** that doesn't set `ID_LIKE`: add its ID to `ids` in its family's `seccon/knowledge/configs/linux/<family>.toml`. No code needed.
+- **Different commands or advice for a supported family:** edit that family's file.
+- **A new family (a new package manager):**
+  1. Add `seccon/knowledge/configs/linux/<family>.toml` (copy an existing one; `ids`, `install_command`, `upgrade_command`, optional fields as documented at its top). It uses the shared `linux-distro` schema.
+  2. Create `seccon/platforms/linux/<family>.py` with a `LinuxPlatform` subclass that sets `data_key = "<family>"` and overrides what needs code: `pending_updates`, `auto_updates`, `reboot_needed`, `unowned`.
+  3. Add the class to `DISTROS` in `seccon/platforms/linux/__init__.py`.
+  4. Add an os-release case to `test_select_linux_adapter` and tests for each new parser. `test_linux_files_match_the_code` fails until the file and the class both exist.
 
 No check or template changes are needed.
 

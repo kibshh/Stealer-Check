@@ -5,9 +5,9 @@
 ## Linux: ClamAV
 1. `clamscan` is missing → `skipped`, with a **medium** "No virus scanner installed" finding and the install command for the detected package manager (`Platform.install_hint`), plus `sudo freshclam` for the first signature download.
 2. **Signature age:** the newest mtime of `/var/lib/clamav/{daily,main}.{cvd,cld}`. Missing means skipped, with the freshclam advice. Older than 3 days is a medium finding.
-3. **Targets**
+3. **Targets** (`seccon/knowledge/configs/malware/clamav_folders.toml`)
    - quick: `~/Downloads`, `~/Desktop`, `~/.config/autostart`, `~/.local/bin`, `~/.local/share/applications`, `/tmp`, `/var/tmp`, `/dev/shm`, plus `extra_scan_paths` from Settings (only paths that exist)
-   - full: `$HOME`, `/tmp`, `/var/tmp`, `/dev/shm`
+   - full: `~` (home), `/tmp`, `/var/tmp`, `/dev/shm`
 4. Command: `clamscan -r --max-filesize=200M --max-scansize=400M --cross-fs=no <targets>`, run through `util.run_lines()`, which hands over each output line as it arrives. There's deliberately no `-i`: clamscan prints one `path: OK` line per file, so the scan's progress is known. `--cross-fs=no` avoids descending into mounted drives and network shares. Timeouts are 1 h (quick) and 24 h (full; 6 h wasn't enough for a large home folder).
 5. Parsing (`ClamProgress`): lines `^<path>: <signature> FOUND$` are detections, and `OK` / `Empty file` lines count as scanned files per top-level folder. The summary block (`Scanned files`, `Infected files`, `Time`, `Data scanned`) goes into `data.summary`. Exit codes: 0 clean, 1 found, 2 errors (usually unreadable files, shown as a message).
    - **On timeout** the process is killed, but the results so far are kept. Detections found so far become normal findings. A medium finding, "Antivirus scan stopped at the time limit before finishing", lists the files scanned, the folders finished, the folder it stopped in (with the last file), and the top-level folders never reached, plus a `clamscan -r -i …` command for the rest. `data.progress` holds the same facts. Because clamscan buffers its output, the last few files before the kill may be missing from the count.

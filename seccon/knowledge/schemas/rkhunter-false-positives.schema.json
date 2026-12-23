@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Known rkhunter false alarms",
+  "description": "rkhunter warnings matching one of these patterns are known false alarms (reported as info).",
+  "type": "object",
+  "properties": {
+    "patterns": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "format": "regex",
+        "description": "One regular expression matched against an rkhunter warning line"
+      },
+      "description": "Regular expressions (Python flavour), case ignored"
+    }
+  },
+  "required": [
+    "patterns"
+  ],
+  "additionalProperties": false
+}

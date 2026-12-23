@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Backdoor ports",
+  "description": "Outbound connections to these ports are flagged (classic backdoor / IRC / Tor ports).",
+  "type": "object",
+  "properties": {
+    "ports": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 65535,
+        "description": "A port number (1-65535)"
+      },
+      "description": "Port numbers. An outbound connection to one of them is flagged."
+    }
+  },
+  "required": [
+    "ports"
+  ],
+  "additionalProperties": false
+}

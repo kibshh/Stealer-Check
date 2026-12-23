@@ -22,7 +22,7 @@ from .checks import REGISTRY, Context, run_check
 from .checks.breaches import subscription_info
 from .config import Config, data_dir
 from .models import SEVERITIES, SEVERITY_COST, SEVERITY_RANK
-from .sites import CRITICAL_CATEGORIES, SITES, steps_for
+from .sites import all_sites, critical_categories, lookup, steps_for
 from .storage import Store
 from .platforms import current as current_platform
 from .util import PLATFORM
@@ -241,9 +241,11 @@ def create_app(token: str) -> FastAPI:
         rows = store.accounts(include_hidden=request.query_params.get("hidden") == "1")
         prio = {"stealer-log": 0, "breach": 1, "browser-password": 2, "session": 3, "manual": 4}
 
+        critical = critical_categories()
+
         def key(a):
-            site = SITES.get(a["domain"])
-            crit = 0 if site and site.category in CRITICAL_CATEGORIES else 1
+            site = lookup(a["domain"])
+            crit = 0 if site and site.category in critical else 1
             src = min((prio.get(s, 5) for s in a["sources"].split(",") if s), default=5)
             return (crit, src, a["domain"])
 
@@ -264,7 +266,7 @@ def create_app(token: str) -> FastAPI:
 
     @app.get("/playbook", response_class=HTMLResponse)
     def playbook(request: Request):
-        important = [(d, s) for d, s in SITES.items() if s.password and s.sessions]
+        important = [(d, s) for d, s in all_sites().items() if s.password and s.sessions]
         return render(request, "playbook.html", "playbook", sites=important, steps_for=steps_for)
 
     @app.get("/settings", response_class=HTMLResponse)

@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Login cookie name rules",
+  "description": "How a cookie is recognised as a login, for sites without session_cookies. Only NAMES are looked at; case is ignored.",
+  "type": "object",
+  "properties": {
+    "login_name_contains": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Part of a cookie name, e.g. sess"
+      },
+      "description": "A long-lived cookie whose name contains one of these is a probable login"
+    },
+    "login_name_is": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "description": "A full cookie name, e.g. sid"
+      },
+      "description": "A long-lived cookie with exactly one of these names is a probable login"
+    },
+    "login_name_starts_with": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Start of a cookie name"
+      },
+      "description": "A long-lived cookie whose name starts with one of these is a probable login"
+    },
+    "login_name_ends_with": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "description": "End of a cookie name"
+      },
+      "description": "A long-lived cookie whose name ends with one of these is a probable login"
+    },
+    "not_login_starts_with": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Start of a cookie name, e.g. _ga"
+      },
+      "description": "Never a login if the name starts with one of these (analytics, consent and CDN cookies)"
+    }
+  },
+  "required": [
+    "login_name_contains",
+    "login_name_is",
+    "login_name_starts_with",
+    "login_name_ends_with",
+    "not_login_starts_with"
+  ],
+  "additionalProperties": false
+}

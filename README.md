@@ -82,6 +82,10 @@ seccon scan --full   # also the full antivirus scan
 - [`docs/READING_ORDER.md`](docs/READING_ORDER.md): the order in which to read the code, plus one doc per mechanism (server security, breach providers, cookie detection, heuristics, root audit, …).
 - [`ai/`](ai/): context for AI coding agents and new developers. [`CLAUDE.md`](CLAUDE.md) imports it automatically in Claude Code.
 
+## Contributing
+
+You don't need to code to help: site security steps, login cookie names, browser folders, malware indicators and Linux distro commands are kept in plain TOML files in [`seccon/knowledge/configs/`](seccon/knowledge/configs/). See [`CONTRIBUTING.md`](CONTRIBUTING.md) for how to edit them, even straight from GitHub's web editor.
+
 ## Adding a check
 
 Create `seccon/checks/<name>.py` with a function decorated by `@register(...)` that returns a `CheckResult`. Then import the module in `seccon/checks/__init__.py` and add a card to the relevant template.

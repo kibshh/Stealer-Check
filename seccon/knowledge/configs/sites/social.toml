@@ -1,0 +1,74 @@
+#:schema ../../schemas/site-list.schema.json
+
+# Sites in the "social" category: how to spot a login, and how to secure the account.
+# Add a site by copying a [[site]] block. Fields:
+#   domain           main domain without "www." (e.g. "github.com", "bbc.co.uk")
+#   name             how the site is shown on the pages
+#   session_cookies  optional: NAMES of the cookies that keep you logged in (never values)
+#   password         optional: where to change the password, as menu steps with "→"
+#   sessions         optional: where to see and log out other devices / sessions
+#   twofa            optional: where to turn on two-factor login
+#   best_2fa         optional: the best second factor this site offers
+# Missing steps fall back to accounts/generic_steps.toml. Write steps for the site's
+# phone app or website, keep menu paths generic, say "your password manager".
+# Check your change: .venv/bin/python -m pytest -q tests/test_datafiles.py
+
+[[site]]
+domain = "instagram.com"
+name = "Instagram"
+session_cookies = ["sessionid"]
+password = "Instagram app → Profile → ☰ → Accounts Center → Password and security → Change password"
+sessions = "Instagram app → Profile → ☰ → Accounts Center → Password and security → Where you're logged in → select account → Select devices to log out → Select all → Log out"
+twofa = "Instagram app → Profile → ☰ → Accounts Center → Password and security → Two-factor authentication → Authentication app"
+
+[[site]]
+domain = "facebook.com"
+name = "Facebook"
+session_cookies = ["c_user", "xs"]
+password = "Facebook app → Menu → Settings & privacy → Settings → Accounts Center → Password and security → Change password"
+sessions = "Facebook app → Menu → Settings → Accounts Center → Password and security → Where you're logged in → Log out of all"
+twofa = "Facebook app → Accounts Center → Password and security → Two-factor authentication → Authentication app"
+
+[[site]]
+domain = "x.com"
+name = "X (Twitter)"
+session_cookies = ["auth_token"]
+password = "X app → Settings and privacy → Your account → Change your password"
+sessions = "X app → Settings and privacy → Security and account access → Apps and sessions → Sessions → Log out all other sessions"
+twofa = "X app → Settings and privacy → Security and account access → Security → Two-factor authentication → Authentication app"
+
+[[site]]
+domain = "twitter.com"
+name = "X (Twitter)"
+session_cookies = ["auth_token"]
+
+[[site]]
+domain = "tiktok.com"
+name = "TikTok"
+session_cookies = ["sessionid", "sessionid_ss", "sid_tt"]
+password = "TikTok app → Profile → ☰ → Settings and privacy → Account → Password"
+sessions = "TikTok app → Settings and privacy → Security → Manage devices → remove others"
+twofa = "TikTok app → Settings and privacy → Security → 2-step verification"
+
+[[site]]
+domain = "linkedin.com"
+name = "LinkedIn"
+session_cookies = ["li_at"]
+password = "LinkedIn app → profile picture → Settings → Sign in & security → Change password"
+sessions = "LinkedIn app → Settings → Sign in & security → Where you're signed in → Sign out of all sessions"
+twofa = "LinkedIn app → Settings → Sign in & security → Two-step verification"
+
+[[site]]
+domain = "reddit.com"
+name = "Reddit"
+session_cookies = ["reddit_session", "token_v2"]
+password = "Reddit app → avatar → Settings → Account settings → Change password (changing it signs out other sessions)"
+sessions = "Changing the password logs out other sessions"
+twofa = "Browser → reddit.com/settings → Account → Two-factor authentication"
+
+[[site]]
+domain = "discord.com"
+name = "Discord"
+password = "Discord app → You → Settings (gear) → Account → Password. Infostealers steal Discord tokens directly, a password change invalidates them."
+sessions = "Discord app → Settings → Devices → Log out of all known devices"
+twofa = "Discord app → Settings → Account → Enable Authenticator App"

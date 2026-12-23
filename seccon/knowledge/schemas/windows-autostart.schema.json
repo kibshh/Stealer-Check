@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Windows autostart registry keys",
+  "description": "Windows: registry keys whose values start programs at login.",
+  "type": "object",
+  "properties": {
+    "run_registry_keys": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "description": "One key path without the HKCU\\ / HKLM\\ prefix, e.g. Software\\Microsoft\\Windows\\CurrentVersion\\Run"
+      },
+      "description": "Registry keys read in both HKCU and HKLM"
+    }
+  },
+  "required": [
+    "run_registry_keys"
+  ],
+  "additionalProperties": false
+}

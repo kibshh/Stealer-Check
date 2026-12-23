@@ -1,11 +1,11 @@
 # Persistence (autostart) checks
 
-**Code:** `seccon/checks/persistence.py` (rating), `Platform.autostart_entries()` in `seccon/platforms/linux/base.py` and `windows/base.py` (listing), `SUSPICIOUS_CMD` in `seccon/util.py`
+**Code:** `seccon/checks/persistence.py` (rating), `Platform.autostart_entries()` in `seccon/platforms/linux/base.py` and `windows/base.py` (listing), `suspicious_reasons()` in `seccon/util.py`. **Data:** patterns and locations in `seccon/knowledge/configs/malware/`
 
 Each location produces items `{where, name, command, path, base}`. The final severity is **high** if `suspicious_reasons(command)` matches anything; otherwise it's the location's `base` severity.
 
-## Suspicious command patterns (`util.SUSPICIOUS_CMD`)
-`curl|wget … | sh`, `base64 -d`, `/dev/tcp/` and `nc -e` reverse shells, `python -c`, anything in `/tmp`, `/var/tmp` or `/dev/shm`, `LD_PRELOAD`, PowerShell `-enc` / `-w hidden` / `IEX` / `DownloadString` / `FromBase64String`, `mshta`, `wscript`/`cscript`, `regsvr32 /i:http`, `rundll32` loading from AppData/Temp/Public/ProgramData, paths under Temp or Public, and script extensions `.vbs .js .hta .wsf .scr`. Each pattern carries a plain-language reason that's shown to the user.
+## Suspicious command patterns (`malware/suspicious_commands.toml`)
+`curl|wget … | sh`, `base64 -d`, `/dev/tcp/` and `nc -e` reverse shells, `python -c`, anything in `/tmp`, `/var/tmp` or `/dev/shm`, `LD_PRELOAD`, PowerShell `-enc` / `-w hidden` / `IEX` / `DownloadString` / `FromBase64String`, `mshta`, `wscript`/`cscript`, `regsvr32 /i:http`, `rundll32` loading from AppData/Temp/Public/ProgramData, paths under Temp or Public, and script extensions `.vbs .js .hta .wsf .scr`. Each pattern carries a plain-language reason that's shown to the user. Patterns are Python regexes matched case-insensitively. The shell startup files and system folders are in `malware/linux_autostart.toml`, the Windows Run keys in `malware/windows_autostart.toml`.
 
 ## Linux locations
 | Location | Base severity |

@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Browser program names",
+  "description": "Program file names of browsers. These may open browser files; any other program doing so is flagged.",
+  "type": "object",
+  "properties": {
+    "chromium": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "description": "One program file name, lowercase, e.g. chrome"
+      },
+      "description": "Lowercase file names"
+    },
+    "firefox": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "description": "One program file name, lowercase, e.g. firefox"
+      },
+      "description": "Lowercase file names"
+    }
+  },
+  "required": [
+    "chromium",
+    "firefox"
+  ],
+  "additionalProperties": false
+}
