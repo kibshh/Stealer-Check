@@ -103,6 +103,12 @@ main { flex: 1; padding: 1.6rem 2rem 4rem; max-width: 1150px; min-width: 0; }
 .card-extra { margin-top: 0.8rem; }
 @media (max-width: 700px) { .card-h { flex-direction: column; } }
 .note { background: var(--info-bg); border-radius: 8px; padding: 0.5rem 0.8rem; font-size: 0.9rem; }
+.note p { margin: 0 0 0.4rem; }
+.note ol.steps { margin: 0; padding-left: 1.4rem; }
+.note ol.steps li { margin-bottom: 0.4rem; }
+/* a terminal command on its own line under its text */
+.note code.cmd { display: block; width: fit-content; max-width: 100%; margin-top: 0.25rem; padding: 0.3rem 0.6rem;
+                 background: var(--panel); border: 1px solid var(--line); }
 .flash { background: var(--low-bg); border: 1px solid var(--low); border-radius: 8px; padding: 0.6rem 0.9rem; margin-bottom: 1rem; }
 .alert { background: var(--critical-bg); color: var(--critical); border-radius: 8px; padding: 0.5rem 0.8rem; font-weight: 600; }
 .tag { font-size: 0.72rem; font-weight: 500; color: var(--muted); border: 1px solid var(--line); border-radius: 99px; padding: 1px 7px; vertical-align: middle; }

@@ -22,6 +22,7 @@ sudo dnf install clamav clamav-update rkhunter chkrootkit lynis   # Fedora
 sudo pacman -S clamav rkhunter lynis                              # Arch (chkrootkit is in the AUR)
 sudo freshclam                                                    # download virus signatures once
 ```
+Optional: the ClamAV daemon makes antivirus scans several times faster (it keeps about 1 GB of memory in use). The console uses it automatically once it runs; on Debian/Ubuntu: `sudo apt install clamav-daemon clamdscan`. The full scan card shows the command for other systems.
 
 ### Windows
 ```powershell
@@ -92,7 +93,7 @@ Create `seccon/checks/<name>.py` with a function decorated by `@register(...)` t
 
 ## Platform status
 
-Linux is tested on Ubuntu 24.04. Everything OS- or distro-specific lives in platform adapters (`seccon/platforms/`, see [docs/platform-adapters.md](docs/platform-adapters.md)): Debian/Ubuntu family, Fedora/RHEL family, openSUSE and Arch, plus a generic Linux fallback that reports "unknown" instead of guessing. The non-Debian adapters have not been run on a real system yet. The Windows code paths (Defender, registry Run keys, scheduled tasks, firewall/UAC/BitLocker, Edge/Chrome paths, Authenticode checks) are written but **not yet tested on a real Windows machine**. Please report anything that errors. Errors show on the check's card and never break the console. macOS currently gets the breach and browser checks only.
+Linux is tested on Ubuntu 24.04. Everything OS- or distro-specific lives in platform adapters (`seccon/platforms/`, see [docs/platform-adapters.md](docs/platform-adapters.md)): Debian/Ubuntu family, Fedora/RHEL family, openSUSE and Arch, plus a generic Linux fallback that reports "unknown" instead of guessing. The non-Debian adapters have not been run on a real system yet. The Windows code paths (Defender, registry Run keys, scheduled tasks, firewall/UAC/BitLocker, Edge/Chrome paths, Authenticode checks) are written but **not yet tested on a real Windows machine**. On macOS the breach and browser checks work, and the antivirus scan uses ClamAV from Homebrew (`brew install clamav`); the macOS scan is **not yet tested on a real Mac**. Please report anything that errors. Errors show on the check's card and never break the console.
 
 ## License
 

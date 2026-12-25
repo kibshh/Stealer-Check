@@ -6,13 +6,12 @@ from __future__ import annotations
 import json
 import os
 import re
-import shlex
-import time
 from pathlib import Path
 
 from ... import datafiles
-from ...util import HOME, read_json, run, run_lines, which
-from ..base import AntivirusReport, Firewall, Issue, Platform
+from ...util import HOME, read_json, run, which
+from ..base import Firewall, Issue, Platform
+from ..clamav import ClamAVScanner
 
 
 
@@ -96,77 +95,7 @@ def _json_policy_entries(files: list[Path], firefox: bool) -> list[str]:
     return forced
 
 
-CLAM_QUICK_TIMEOUT = 3600           # 1 h
-CLAM_FULL_TIMEOUT = 24 * 3600       # 24 h: a full home-folder scan can take well over 6 h
-
-
-class ClamProgress:
-    """Follows clamscan output (without -i: one "path: RESULT" line per file) so a scan that hits
-    the time limit can still say what it covered: files scanned, top-level folders seen, last file."""
-
-    def __init__(self, targets: list[str]):
-        self.targets = sorted((t.rstrip("/") or "/" for t in targets), key=len, reverse=True)
-        self.files = 0
-        self.folders: dict[str, int] = {}   # top-level folder -> files scanned, in scan order
-        self.last_file = ""
-        self.infected: list[dict] = []
-        self.summary: dict[str, str] = {}
-
-    def _top(self, path: str) -> str:
-        for t in self.targets:
-            if path.startswith(t + "/"):
-                first, sep, _ = path[len(t) + 1:].partition("/")
-                return f"{t}/{first}" if sep else t
-        return path
-
-    def feed(self, line: str) -> None:
-        m = re.match(r"^(Scanned files|Infected files|Time|Data scanned): (.+)$", line)
-        if m:
-            self.summary[m.group(1)] = m.group(2)
-            return
-        m = re.match(r"^(/.*): (OK|Empty file|.+ FOUND)$", line)
-        if not m:
-            return
-        path, result = m.groups()
-        self.files += 1
-        self.last_file = path
-        top = self._top(path)
-        self.folders[top] = self.folders.get(top, 0) + 1
-        if result.endswith(" FOUND"):
-            sig = result[:-len(" FOUND")]
-            self.infected.append({"file": path, "signature": sig,
-                                  "pua": sig.startswith(("PUA.", "Heuristics.Phishing")), "removed": None})
-
-    def not_reached(self) -> list[str]:
-        """Top-level folders of the targets with no scanned file (not reached, or nothing to scan)."""
-        out = []
-        for t in sorted(self.targets):
-            try:
-                subdirs = sorted(e.path for e in os.scandir(t) if e.is_dir(follow_symlinks=False))
-            except OSError:
-                continue
-            out += [d for d in subdirs if d not in self.folders]
-        return out
-
-    def timeout_report(self, limit_s: int) -> Issue:
-        done = list(self.folders)
-        current = done.pop() if done else ""
-        missing = self.not_reached()
-        lines = [f"Scanned {self.files} files before the {limit_s // 3600} h limit."]
-        if done:
-            lines.append(f"Finished ({len(done)}): " + ", ".join(done[:30]) + (" …" if len(done) > 30 else ""))
-        if current:
-            lines.append(f"Stopped inside: {current} (last file: {self.last_file})")
-        if missing:
-            lines.append(f"Not reached ({len(missing)}): " + ", ".join(missing[:30]) + (" …" if len(missing) > 30 else ""))
-        todo = ([current] if current else []) + missing
-        cmd = "clamscan -r -i " + " ".join(shlex.quote(x) for x in todo[:10]) if todo else ""
-        return Issue("medium", "Antivirus scan stopped at the time limit before finishing", "\n".join(lines),
-                     "Malware in the folders that weren't scanned would be missed. Scan them directly in a terminal"
-                     + (f", for example: {cmd}" if cmd else "") + "  (leave it running; it can take hours).")
-
-
-class LinuxPlatform(Platform):
+class LinuxPlatform(ClamAVScanner, Platform):
     family = "linux"
     has_unix_permissions = True
     data_key = ""  # file knowledge/configs/linux/<data_key>.toml; "" = unknown distribution (generic advice)
@@ -381,66 +310,21 @@ class LinuxPlatform(Platform):
                 items.append({"where": f"System {f.parent}/ (not from a package)", "name": f.name,
                               "command": _file_command(f), "path": path, "base": "low"})
 
-    # ---- antivirus: ClamAV ------------------------------------------------------------
-    def _clam_paths(self, full: bool, extra: list[str]) -> list[str]:
-        """Scan folders from knowledge/configs/malware/clamav_folders.toml; the quick scan adds the user's extra folders."""
-        conf = datafiles.load("malware/clamav_folders")
-        paths = [self.expand_path(p) for p in conf["full_scan" if full else "quick_scan"]]
-        if not full:
-            paths += [Path(p).expanduser() for p in extra]
-        return [str(p) for p in paths if p.exists()]
+    # ---- antivirus: ClamAV (scan logic shared with macOS in platforms/clamav.py) ---------
+    def clam_install_advice(self) -> str:
+        return (self.install_hint("clamav") + "  Then download the virus signatures once with: sudo freshclam "
+                "(some distributions also start a service that keeps them updated). Then run this scan again.")
 
-    @staticmethod
-    def _clam_db_age_days() -> float | None:
-        newest = 0.0
-        for name in ("daily.cld", "daily.cvd", "main.cvd", "main.cld"):
-            p = Path("/var/lib/clamav") / name
-            if p.exists():
-                newest = max(newest, p.stat().st_mtime)
-        return (time.time() - newest) / 86400 if newest else None
+    def clam_update_advice(self) -> str:
+        return ("Run: sudo freshclam. To keep them updated, enable the update service: "
+                "sudo systemctl enable --now clamav-freshclam  (the service name can differ on some distributions)")
 
-    def antivirus_scan(self, full: bool, extra_paths: list[str]) -> AntivirusReport:
-        rep = AntivirusReport()
-        exe = which("clamscan")
-        if not exe:
-            rep.status, rep.message = "skipped", "ClamAV is not installed."
-            rep.issues.append(Issue("medium", "No virus scanner installed", "ClamAV is the standard open-source scanner for Linux.",
-                                    self.install_hint("clamav") + "  Then download the virus signatures once with: sudo freshclam "
-                                    "(some distributions also start a service that keeps them updated). Then run this scan again."))
-            return rep
-        age = self._clam_db_age_days()
-        rep.data["signature_age_days"] = round(age, 1) if age is not None else None
-        if age is None:
-            rep.status, rep.message = "skipped", "ClamAV has no virus signatures yet."
-            rep.issues.append(Issue("medium", "ClamAV signatures missing", "", "Run: sudo freshclam  (downloads them, takes a few minutes), then scan again."))
-            return rep
-        if age > 3:
-            rep.issues.append(Issue("medium", f"ClamAV signatures are {age:.0f} days old", "Old signatures miss new malware.",
-                                    "Run: sudo freshclam. To keep them updated, enable the update service: "
-                                    "sudo systemctl enable --now clamav-freshclam  (the service name can differ on some distributions)"))
-        targets = self._clam_paths(full, extra_paths)
-        rep.data["scanned_paths"] = targets
-        # no -i: clamscan prints a line per file, so a timed-out scan can still report what it covered
-        cmd = [exe, "-r", "--max-filesize=200M", "--max-scansize=400M", "--cross-fs=no", *targets]
-        limit = CLAM_FULL_TIMEOUT if full else CLAM_QUICK_TIMEOUT
-        prog = ClamProgress(targets)
-        rc, err = run_lines(cmd, limit, prog.feed)
-        if rc == -1:
-            rep.status, rep.message = "error", err
-            return rep
-        rep.infected = prog.infected
-        rep.data["summary"] = prog.summary
-        if rc == -2:
-            rep.data["progress"] = {"files": prog.files, "folders": prog.folders, "last_file": prog.last_file,
-                                    "not_reached": prog.not_reached()}
-            rep.message = f"Stopped after {limit // 3600} h; results cover the {prog.files} files scanned so far."
-            rep.issues.append(prog.timeout_report(limit))
-            rep.clean_detail = f"No malware in the {prog.files} files scanned before the time limit."
-            return rep
-        if rc == 2 and not rep.infected:
-            rep.message = "ClamAV reported errors (usually unreadable files): " + (err.strip().splitlines() or [""])[-1][:200]
-        rep.clean_detail = f"Scanned {prog.summary.get('Scanned files', prog.files)} files in {', '.join(targets)}."
-        return rep
+    def clamd_setup_steps(self) -> list[dict]:
+        return self.distro_data().get("clamd_setup") or [
+            {"text": "Install your distribution's ClamAV daemon package (often called clamav-daemon or clamd) "
+                     "and start its service."},
+            {"text": "Keep the virus signatures up to date: run this now and then, or enable your "
+                     "distribution's freshclam service:", "command": "sudo freshclam"}]
 
     # ---- processes ---------------------------------------------------------------------
     def process_exe(self, pid: int, exe: str) -> str:

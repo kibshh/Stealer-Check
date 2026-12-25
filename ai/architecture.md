@@ -23,7 +23,8 @@ seccon/
                      data-file path helpers (expand_path, os_paths) and browser roots from knowledge/configs/browsers/
     linux/           base.py (shared Linux + fallback), debian.py, fedora.py, opensuse.py, arch.py
     windows/         registry, PowerShell, Defender, Authenticode
-    macos/           name only (browser locations come from knowledge/configs/browsers/)
+    macos/           name + ClamAV scan (browser locations come from knowledge/configs/browsers/)
+    clamav.py        ClamAV scan shared by Linux and macOS: clamd if it answers, else clamscan; same output parsing and timeout report for both
   root_audit.sh      Run as root via pkexec: rkhunter, chkrootkit, lynis with @@@ markers
   templates/         Jinja2 pages; macros.html holds the shared card/finding components
   static/            style.css and app.js (no inline JS/CSS allowed, because of the CSP)

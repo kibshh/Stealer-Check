@@ -15,7 +15,8 @@ seccon/platforms/
     opensuse.py      openSUSE, SLE                      (zypper, rpm)
     arch.py          Arch, Manjaro, EndeavourOS, ...    (pacman)
   windows/base.py    WindowsPlatform: registry, PowerShell, Defender, Authenticode
-  macos/base.py      MacOSPlatform: name only so far (browser folders come from knowledge/configs/browsers/)
+  macos/base.py      MacOSPlatform: name and ClamAV advice (browser folders come from knowledge/configs/browsers/)
+  clamav.py          ClamAVScanner mixin: the ClamAV scan shared by Linux and macOS (see antivirus.md)
 ```
 
 ## How the adapter is chosen
@@ -49,7 +50,7 @@ The display name (`PRETTY_NAME`, e.g. "Fedora Linux 41") is only used in page te
 | Disk encryption | `disk_encrypted()` | LUKS via `lsblk` | — | BitLocker |
 | OS-only settings | `os_specific_hardening()` → `[Issue]` | SSH server, GNOME screen lock, Secure Boot, home permissions | `ssh_service` in the data file | UAC, Remote Desktop |
 | Autostart entries | `autostart_entries()` | XDG, systemd, cron, shell files, `/etc` | package ownership (`unowned()`: dpkg, rpm, pacman) | Run keys, Winlogon, Startup folder, scheduled tasks |
-| Antivirus | `antivirus_scan()` → `AntivirusReport` | ClamAV | ClamAV package names | Defender |
+| Antivirus | `antivirus_scan()` → `AntivirusReport` | ClamAV via `ClamAVScanner` (`clamav.py`, also used by macOS) | ClamAV package names, `clamd_setup` advice | Defender |
 | Processes | `process_exe`, `classify_exe`, `is_fake_kernel_thread`, `review_unsigned` | `/proc` exe, temp-folder rules | — | AppData rules, Authenticode |
 | Browsers | `chromium_roots`, `firefox_roots` (in `base.py`), `forced_extension_policies` | policy JSON files | — | policy registry |
 | Paths from data files | `path_variables`, `expand_path`, `os_paths` (in `base.py`) | `~` | — | `%APPDATA%`, `%LOCALAPPDATA%` |

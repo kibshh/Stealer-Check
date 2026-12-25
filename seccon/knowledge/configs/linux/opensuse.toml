@@ -11,6 +11,8 @@
 #   upgrade_also           optional: program = extra advice, shown if that program is installed
 #   auto_updates_hint      optional: how to turn on automatic security updates
 #   ssh_service            optional: systemd name of the SSH server (detected if missing)
+#   clamd_setup            optional: steps to set up the ClamAV daemon (faster virus scans) and keep
+#                          its signatures updated; each step has `text` and, optionally, `command`
 # A new family also needs a small code change: see docs/platform-adapters.md.
 # Check your change: .venv/bin/python -m pytest -q tests/test_datafiles.py
 
@@ -19,3 +21,7 @@ install_command = "sudo zypper install"
 upgrade_command = "sudo zypper update"
 upgrade_command_for = { "opensuse-tumbleweed" = "sudo zypper dup" }
 ssh_service = "sshd"
+clamd_setup = [
+  { text = "The daemon comes with the clamav package. Start it:", command = "sudo systemctl enable --now clamd" },
+  { text = "Keep the virus signatures up to date: run this now and then (the daemon picks up new ones by itself):", command = "sudo freshclam" },
+]

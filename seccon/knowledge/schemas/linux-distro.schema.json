@@ -72,6 +72,31 @@
       "type": "string",
       "minLength": 1,
       "description": "systemd unit of the SSH server"
+    },
+    "clamd_setup": {
+      "type": "array",
+      "minItems": 1,
+      "description": "Steps to set up the ClamAV daemon (clamd), which makes virus scans several times faster, and to keep its signatures updated. Shown in a note at the top of the full antivirus scan card; each command appears on its own line under its text.",
+      "items": {
+        "type": "object",
+        "description": "One step: what to do, and optionally the terminal command for it",
+        "properties": {
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "description": "What this step does, e.g. \"Install the daemon (it starts by itself):\""
+          },
+          "command": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Optional: the exact terminal command, shown on its own line, e.g. \"sudo apt install clamav-daemon clamdscan\""
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "additionalProperties": false
+      }
     }
   },
   "required": [

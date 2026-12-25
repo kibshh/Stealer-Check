@@ -25,4 +25,4 @@ It's meant to be usable by anyone who clones the repo, on Linux or Windows. Don'
 ## Status
 - Linux: tested end to end on Ubuntu 24.04 (Debian adapter). The Fedora, openSUSE and Arch adapters in `seccon/platforms/linux/` are untested on real systems.
 - Windows: code paths written (Defender, registry, scheduled tasks, Authenticode, firewall, UAC, BitLocker) but **not yet run on real Windows**.
-- macOS: only the breach and browser checks.
+- macOS: the breach and browser checks, plus the ClamAV scan when ClamAV is installed with Homebrew (shared code with Linux, **not yet run on a real Mac**).

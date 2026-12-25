@@ -131,6 +131,11 @@ class Platform:
     def antivirus_scan(self, full: bool, extra_paths: list[str]) -> AntivirusReport | None:
         return None
 
+    def clamd_setup_steps(self) -> list[dict]:
+        """Steps ({"text", optional "command"}) to set up the ClamAV daemon for faster scans and keep
+        its signatures updated; [] = no such option on this OS."""
+        return []
+
     # ---- processes ----------------------------------------------------------------
     def process_exe(self, pid: int, exe: str) -> str:
         """The executable path, keeping markers like Linux's ' (deleted)'."""

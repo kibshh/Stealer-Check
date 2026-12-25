@@ -156,6 +156,7 @@ def create_app(token: str) -> FastAPI:
     templates.env.globals.update(
         os_name=plat.name,
         scanner_install=plat.install_command("clamav", "rkhunter", "chkrootkit", "lynis"),
+        clamd_setup=plat.clamd_setup_steps(),
     )
     templates.env.filters["ago"] = _ago
     templates.env.filters["day"] = _short_date

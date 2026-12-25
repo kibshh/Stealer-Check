@@ -32,7 +32,7 @@
 {% endif %}
 {%- endmacro %}
 
-{% macro check_card(cid, next) -%}
+{% macro check_card(cid, next, note=none) -%}
 {% set check = checks[cid] %}
 {% set run = latest.get(cid) %}
 <section class="card" id="{{ cid }}">
@@ -50,6 +50,7 @@
       {% if check.supported %}{{ run_button(cid, 'Run again' if run else 'Run', next) }}{% endif %}
     </div>
   </header>
+  {% if note %}<div class="note">{{ note }}</div>{% endif %}
   {% if run and run.message %}<p class="note">{{ run.message }}</p>{% endif %}
   {% if run %}{{ finding_list(run.findings) }}{% endif %}
   {% if caller is defined and run %}<div class="card-extra">{{ caller(run) }}</div>{% endif %}

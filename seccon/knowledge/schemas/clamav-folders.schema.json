@@ -1,31 +1,87 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "ClamAV scan folders",
-  "description": "Linux: what the ClamAV scans cover. Folders that don't exist are skipped. Paths: ~ = home folder, %APPDATA% / %LOCALAPPDATA% = Windows app data folders, use / everywhere.",
+  "description": "What the ClamAV scans cover, per OS (Windows uses Microsoft Defender). Folders that don't exist are skipped. Paths: ~ = home folder, use / everywhere.",
   "type": "object",
   "properties": {
-    "quick_scan": {
-      "type": "array",
-      "items": {
-        "type": "string",
-        "minLength": 1,
-        "description": "One folder, e.g. ~/Downloads"
+    "linux": {
+      "type": "object",
+      "description": "ClamAV folders on Linux",
+      "properties": {
+        "quick_scan": {
+          "type": "array",
+          "description": "Folders the quick scan covers on Linux (plus the extra folders from the Settings page). Paths: ~ = home folder, use / everywhere.",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "description": "One folder, e.g. ~/Downloads"
+          }
+        },
+        "full_scan": {
+          "type": "array",
+          "description": "Folders the full scan covers on Linux. Paths: ~ = home folder, use / everywhere.",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "description": "One folder, e.g. ~"
+          }
+        },
+        "signature_folders": {
+          "type": "array",
+          "description": "Where ClamAV keeps its virus signatures on Linux (the newest signatures found in them show how up to date ClamAV is)",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "description": "One folder, e.g. /var/lib/clamav"
+          }
+        }
       },
-      "description": "Folders the quick scan covers (plus the extra folders from the Settings page)"
+      "required": [
+        "quick_scan",
+        "full_scan",
+        "signature_folders"
+      ],
+      "additionalProperties": false
     },
-    "full_scan": {
-      "type": "array",
-      "items": {
-        "type": "string",
-        "minLength": 1,
-        "description": "One folder, e.g. ~"
+    "macos": {
+      "type": "object",
+      "description": "ClamAV folders on macOS",
+      "properties": {
+        "quick_scan": {
+          "type": "array",
+          "description": "Folders the quick scan covers on macOS (plus the extra folders from the Settings page). Paths: ~ = home folder, use / everywhere.",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "description": "One folder, e.g. ~/Downloads"
+          }
+        },
+        "full_scan": {
+          "type": "array",
+          "description": "Folders the full scan covers on macOS. Paths: ~ = home folder, use / everywhere.",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "description": "One folder, e.g. ~"
+          }
+        },
+        "signature_folders": {
+          "type": "array",
+          "description": "Where ClamAV keeps its virus signatures on macOS (the newest signatures found in them show how up to date ClamAV is)",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "description": "One folder, e.g. /opt/homebrew/var/lib/clamav"
+          }
+        }
       },
-      "description": "Folders the full scan covers"
+      "required": [
+        "quick_scan",
+        "full_scan",
+        "signature_folders"
+      ],
+      "additionalProperties": false
     }
   },
-  "required": [
-    "quick_scan",
-    "full_scan"
-  ],
   "additionalProperties": false
 }

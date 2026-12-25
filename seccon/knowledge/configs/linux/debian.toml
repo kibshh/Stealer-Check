@@ -11,6 +11,8 @@
 #   upgrade_also           optional: program = extra advice, shown if that program is installed
 #   auto_updates_hint      optional: how to turn on automatic security updates
 #   ssh_service            optional: systemd name of the SSH server (detected if missing)
+#   clamd_setup            optional: steps to set up the ClamAV daemon (faster virus scans) and keep
+#                          its signatures updated; each step has `text` and, optionally, `command`
 # A new family also needs a small code change: see docs/platform-adapters.md.
 # Check your change: .venv/bin/python -m pytest -q tests/test_datafiles.py
 
@@ -20,3 +22,7 @@ upgrade_command = "sudo apt update && sudo apt upgrade"
 upgrade_also = { snap = "sudo snap refresh, if you use snaps" }
 auto_updates_hint = "Run: sudo apt install unattended-upgrades && sudo dpkg-reconfigure -plow unattended-upgrades"
 ssh_service = "ssh"
+clamd_setup = [
+  { text = "Install the daemon (it starts by itself):", command = "sudo apt install clamav-daemon clamdscan" },
+  { text = "Keep the virus signatures up to date (the daemon picks up new ones by itself):", command = "sudo systemctl enable --now clamav-freshclam" },
+]
