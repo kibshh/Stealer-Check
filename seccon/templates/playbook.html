@@ -45,8 +45,11 @@ in the site's own app or website. If this computer might be infected, do it <str
     <li><b>Keep an offline copy</b> of the master password and the manager's <b>recovery code</b> on paper, somewhere safe at home.</li>
     <li><b>2FA for the password manager</b> itself: use an authenticator app that is <em>not</em> the password manager, or a hardware key. Otherwise losing one means losing both.</li>
     <li>Lock the vault automatically (short timeout, unlock with biometrics) on every device that has it.</li>
-    <li>For extra safety you can keep the vault <b>only on your phone</b>. Malware on the computer can't read a vault that isn't there.
-      To log in on the computer without typing passwords there, prefer <b>passkeys</b> and choose "use a phone" when signing in.</li>
+    <li><b>Phone only while the computer might be infected.</b> Until the scans on the <a href="/device">This computer</a> page are clean
+      (or the computer has been reinstalled), use the vault only on your phone: malware could capture the master password and read an unlocked vault.
+      Meanwhile, <b>passkeys</b> with "use a phone" let you sign in on the computer without typing a password.</li>
+    <li><b>Once the computer is clean, use the password manager there too.</b> Its browser extension fills passwords only on the real website,
+      which protects you from fake login pages, and you won't be tempted to type short or reused passwords. Turn off the browser's own password saving.</li>
     <li>Every few months, export an <em>encrypted</em> backup of the vault and keep it offline.</li>
   </ol>
 </section>

@@ -14,7 +14,7 @@ class Finding:
     title: str
     detail: str = ""
     # what to do; for anything involving passwords/sessions this is written as
-    # instructions to follow on the phone, never something entered here
+    # instructions to follow in the site's own app or website, never something entered here
     recommendation: str = ""
     link: str = ""
 

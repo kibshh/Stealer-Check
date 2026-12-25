@@ -184,8 +184,9 @@ def check(ctx) -> CheckResult:
                 res.add("info", f"{prof.label}: password manager extension “{e['name']}” is installed",
                         "Its broad permissions are normal for a password manager. Note: if this computer gets infected while "
                         "the vault is unlocked, malware can read it.",
-                        "Set the vault timeout to lock on browser restart (never 'never lock'). If you only use the password "
-                        "manager on your phone, remove the extension.")
+                        "Set the vault timeout to lock on browser restart (never 'never lock'). If this computer might be "
+                        "infected, use the password manager only on your phone until the Device scans are clean; once they "
+                        "are, keeping the extension here is fine (it only fills passwords on the real website).")
                 e["severity"] = "info"
                 continue
             if e["severity"] in ("high", "medium") and e["enabled"]:

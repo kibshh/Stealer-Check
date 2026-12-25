@@ -23,7 +23,7 @@ class Site:
     name: str
     category: str  # the sites/<category>.toml file it comes from
     session_cookies: frozenset = field(default_factory=frozenset)
-    password: str = ""     # where to change the password (on the phone)
+    password: str = ""     # where to change the password (in the site's app or website)
     sessions: str = ""     # where to see / log out other sessions
     twofa: str = ""        # where to enable 2FA / passkeys
     best_2fa: str = ""

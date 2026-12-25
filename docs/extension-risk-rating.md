@@ -26,7 +26,7 @@ From `<profile>/extensions.json → addons[]`, with `type == "extension"`. Built
 
 Medium and high become individual findings. Low "reads every website" extensions are grouped into one finding per profile.
 
-**Password managers** (Bitwarden, 1Password, LastPass and Dashlane IDs in `extensions/password_managers.toml`) get a dedicated **info** finding instead. Their permissions are expected, so the advice is about vault timeout, and about removing the extension if the vault is only used on the phone.
+**Password managers** (Bitwarden, 1Password, LastPass and Dashlane IDs in `extensions/password_managers.toml`) get a dedicated **info** finding instead. Their permissions are expected, so the advice is about vault timeout, and about using the vault only on the phone while the computer might be infected (keeping the extension is fine once the Device scans are clean).
 
 ## Force-install policies
 Malware (especially on Windows) installs extensions via enterprise policy so the user can't remove them. The check looks for:

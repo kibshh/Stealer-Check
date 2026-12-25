@@ -131,7 +131,7 @@ def check(ctx) -> CheckResult:
             res.add("medium", f"{prof.label}: logged in to {len(important)} important account(s)",
                     "If this computer ever had an infostealer, these sessions could be in an attacker's hands — "
                     "they work without your password or 2FA:\n" + ", ".join(s["name"] for s in important),
-                    "After the Device scans come back clean, do this for each account (from your phone if you can) "
+                    "Do this for each account, from your phone, or from this computer once the Device scans are clean "
                     "(changing the password + logging out everywhere kills stolen cookies):\n" + "\n".join(lines))
         long_lived = [s for s in sessions if s["days_left"] > 365]
         if long_lived:
