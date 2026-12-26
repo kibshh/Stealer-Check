@@ -31,7 +31,7 @@ HERE = Path(__file__).parent
 COOKIE = "seccon_session"
 ALLOWED_HOSTS = {"127.0.0.1", "localhost"}
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
-TWOFA_OPTIONS = [("", "unknown"), ("none", "none"), ("sms", "SMS"), ("app", "authenticator app"),
+TWOFA_OPTIONS = [("", "unknown"), ("none", "none"), ("sms", "SMS"), ("email", "email code"), ("app", "authenticator app"),
                  ("passkey", "passkey"), ("key", "hardware key")]
 CATEGORIES = {"identity": "Identity & breaches", "browsers": "Browsers", "device": "This computer"}
 PAGE_FOR_CATEGORY = {"identity": "/identity", "browsers": "/browsers", "device": "/device"}
