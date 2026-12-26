@@ -7,7 +7,7 @@
     "password": {
       "type": "string",
       "minLength": 1,
-      "description": "password step; must contain {domain}",
+      "description": "where to change the password, as menu steps with → (the console adds the password manager steps); must contain {domain}",
       "pattern": "\\{domain\\}"
     },
     "sessions": {

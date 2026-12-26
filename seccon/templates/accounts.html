@@ -66,7 +66,13 @@ Work through them in each site's app or website (on your phone if this computer 
     <details class="steps">
       <summary>Steps</summary>
       <ol class="small">
-        <li><b>New password:</b> generate one in your password manager (20+ characters). Then: {{ a.steps.password }}. Save it in the password manager.</li>
+        <li><b>New password:</b>
+          <ol>
+            <li>In your password manager, open the entry for {{ a.domain }} (create it if it's missing), generate a new password of 20+ characters and save the entry.</li>
+            <li>Change the password here: {{ a.steps.password }}. Paste the new password from the manager.</li>
+            <li>Log out and back in with the password manager to check it works.</li>
+          </ol>
+        </li>
         <li><b>Log out everywhere:</b> {{ a.steps.sessions }}</li>
         <li><b>2FA:</b> {{ a.steps.twofa }} <span class="muted">(best: {{ a.steps.best_2fa }})</span></li>
         <li>Delete the old password from the browser on this PC if it was saved there.</li>

@@ -151,7 +151,8 @@ def _phone_steps(domain: str) -> str:
         return ("If you still have this account, change its password to a new one from your password manager "
                 "and enable 2FA. If you ever reused that password elsewhere, change it on those sites too.")
     s = steps_for(site_of(domain))
-    return (f"1) Password: {s['password']}. 2) Sessions: {s['sessions']}. 3) 2FA: {s['twofa']}. "
+    return (f"1) New password: generate one in your password manager and save it in the entry for {site_of(domain)}, "
+            f"then change it here: {s['password']}. 2) Sessions: {s['sessions']}. 3) 2FA: {s['twofa']}. "
             "If you ever reused this password on other sites, change those too. Then tick it off on the Accounts page. "
             "Tip: if this computer might be infected, do these steps from your phone.")
 
