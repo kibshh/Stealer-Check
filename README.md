@@ -1,4 +1,7 @@
-<img src="brand/logo-light.svg" alt="Cooked Raccoon" height="72">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="seccon/static/brand/logo-dark.svg">
+  <img src="brand/logo-light.svg" alt="Cooked Raccoon" height="72">
+</picture>
 
 # Cooked Raccoon
 

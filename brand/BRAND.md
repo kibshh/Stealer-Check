@@ -1,4 +1,7 @@
-<img src="logo-light.svg" alt="Cooked Raccoon" height="80">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../seccon/static/brand/logo-dark.svg">
+  <img src="logo-light.svg" alt="Cooked Raccoon" height="80">
+</picture>
 
 # Cooked Raccoon brand guide
 
@@ -24,11 +27,12 @@ The mascot is a **raccoon in a hoodie**: the animal with a bandit's mask that ru
 | [`wordmark-dark.svg`](wordmark-dark.svg), [`wordmark-light.svg`](wordmark-light.svg) | The name alone, when the icon is already nearby |
 | [`seccon/static/brand/icon.svg`](../seccon/static/brand/icon.svg) | App icon and favicon |
 
-<img src="../seccon/static/brand/icon.svg" alt="App icon" height="64"> <img src="wordmark-light.svg" alt="Wordmark" height="64">
+<img src="../seccon/static/brand/icon.svg" alt="App icon" height="64"> <picture><source media="(prefers-color-scheme: dark)" srcset="wordmark-dark.svg"><img src="wordmark-light.svg" alt="Wordmark" height="64"></picture>
 
 - **Wordmark:** "COOKED" above "RACCOON" in Space Grotesk Bold. COOKED is letter-spaced to exactly RACCOON's width. On dark, COOKED is mint and RACCOON is white; on light, COOKED is deep mint and RACCOON is ink. The letters are outlines, so the files don't need the font.
 - **Clear space:** at least the height of the letter "C" on every side.
 - **Minimum size:** the logo 32 px high, the icon 16 px.
+- **In Markdown** (README, docs), use `<picture>` with a `prefers-color-scheme: dark` source so GitHub's dark theme gets the dark logo (see the top of README.md).
 - **Don't:** recolour the raccoon, stretch or rotate the logo, put the dark logo on a light background, add shadows or outlines, or retype the wordmark in another font.
 
 ## Mascot moods
