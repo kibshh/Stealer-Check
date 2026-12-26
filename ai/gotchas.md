@@ -8,6 +8,7 @@
 - **Time formats differ:** Chromium uses µs since 1601. Firefox uses s, ms or µs depending on the column and version. Use `util.chrome_time` / `util.unix_time` (it detects the magnitude).
 - **`immutable=1` ignores the WAL**, so Firefox data can be a few minutes stale. That's acceptable; the alternative is taking locks on a running browser.
 - **Windows locks Chrome/Edge Cookies and Login Data** while the browser runs, which raises `DatabaseLocked`. The checks report "close the browser" instead of failing.
+- **Newer Firefox (seen in 162) stores logins in `logins.db` and cards in `autofill.db`.** The old `logins.json` and `autofill-profiles.json` stay behind and are no longer updated, so read them only when the database is missing. Deleted logins stay in `loginsL` with `is_deleted = 1`; don't count them.
 - **Ubuntu Firefox is a snap.** Profiles are in `~/snap/firefox/common/.mozilla/firefox`, and it ships its own `distribution/policies.json`, so only extension-install policies are flagged.
 - **"(deleted)" executables** are normal after `apt upgrade` for programs under `/usr`, `/opt` and `/snap`. They're grouped as "restart needed", not flagged as malware.
 - **Starlette ≥ 1.0:** use `templates.TemplateResponse(request, name, context)` (request first).

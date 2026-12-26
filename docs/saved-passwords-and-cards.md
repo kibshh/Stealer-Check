@@ -13,8 +13,12 @@ A browser password store is the first thing an infostealer exfiltrates. On Windo
 - `Preferences`: `credentials_enable_service` (missing = enabled) and `autofill.credit_card_enabled`.
 
 ## Firefox
-- `logins.json`: `hostname` and `timeLastUsed`. Usernames are encrypted with NSS (`key4.db`) and are **not** decrypted. Only the site is shown.
-- `autofill-profiles.json`: the length of `creditCards`.
+- `logins.db` (newer Firefox, seen in 162):
+  `SELECT origin, timeLastUsed FROM loginsL WHERE is_deleted = 0 UNION ALL SELECT origin, timeLastUsed FROM loginsM WHERE is_overridden = 0`.
+  `loginsL` holds local logins, `loginsM` the copy from Firefox Sync. A deleted password stays in `loginsL` as a row with `is_deleted = 1` (and an empty origin) so Sync can pass the deletion on, and a synced login changed locally has `is_overridden = 1` in `loginsM`. Neither is a saved password. **`secFields` (the encrypted username and password) is never selected.**
+- `logins.json`: only when `logins.db` is missing (older Firefox): `hostname` and `timeLastUsed`. After the move to `logins.db`, Firefox leaves this file behind and never updates it, so reading it would keep reporting passwords you already deleted.
+- Usernames are encrypted with NSS (`key4.db`) and are **not** decrypted. Only the site is shown.
+- Cards: `SELECT COUNT(*) FROM credit_cards_data` in `autofill.db` (count only), or the length of `creditCards` in `autofill-profiles.json` when `autofill.db` is missing.
 - `prefs.js`: `signon.rememberSignons` and `extensions.formautofill.creditCards.enabled`.
 
 ## Findings

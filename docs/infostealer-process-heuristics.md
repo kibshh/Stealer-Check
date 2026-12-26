@@ -26,7 +26,7 @@ The Windows signature check calls `Get-AuthenticodeSignature` once for up to 60 
 Kernel threads have no executable and show as `[kworker/0:1]`. A process whose command line looks like `[...]` but **has** an exe is pretending to be one: **critical**.
 
 ## 3. Non-browser readers of browser secrets
-For every process except our own and those whose exe name is in `browsers.browser_programs()` (`knowledge/configs/browsers/programs.toml`), the check calls `psutil.Process.open_files()` and looks for open files named `Cookies`, `Login Data`, `Web Data`, `Local State`, `cookies.sqlite`, `logins.json`, `key4.db`… (`knowledge/configs/browsers/secret_files.toml`) under a browser root. Any match is **critical**: this is exactly what a stealer does. Possible false positives are backup and sync tools, which is why the recommendation mentions checking the path.
+For every process except our own and those whose exe name is in `browsers.browser_programs()` (`knowledge/configs/browsers/programs.toml`), the check calls `psutil.Process.open_files()` and looks for open files named `Cookies`, `Login Data`, `Web Data`, `Local State`, `cookies.sqlite`, `logins.db`, `logins.json`, `key4.db`… (`knowledge/configs/browsers/secret_files.toml`) under a browser root. Any match is **critical**: this is exactly what a stealer does. Possible false positives are backup and sync tools, which is why the recommendation mentions checking the path.
 
 Only processes of the same user (or all processes when run as admin) can be inspected. Access errors are skipped silently.
 

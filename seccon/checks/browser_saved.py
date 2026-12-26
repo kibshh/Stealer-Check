@@ -52,15 +52,45 @@ def _chromium(prof) -> dict:
     return out
 
 
+# Newer Firefox versions (seen in 162) keep logins in logins.db and cards in autofill.db. The old
+# logins.json / autofill-profiles.json stay behind, no longer updated, so they're used only when
+# the new database is missing. In logins.db, local rows (loginsL) with is_deleted = 1 are
+# deletion markers kept for Sync; synced rows (loginsM) with is_overridden = 1 are replaced by a
+# local row. Neither is a saved password.
+FIREFOX_LOGINS_SQL = ("SELECT origin, timeLastUsed FROM loginsL WHERE is_deleted = 0 "
+                      "UNION ALL SELECT origin, timeLastUsed FROM loginsM WHERE is_overridden = 0")
+FIREFOX_CARDS_SQL = "SELECT COUNT(*) FROM credit_cards_data"
+
+
+def _firefox_db(db, sql: str) -> list | None:
+    """Rows from a Firefox SQLite store, or None if the file is missing or unreadable."""
+    if not db.exists():
+        return None
+    try:
+        con = open_ro(db)
+    except DatabaseLocked:
+        return None
+    try:
+        return con.execute(sql).fetchall()
+    except Exception:
+        return None
+    finally:
+        con.close()
+
+
 def _firefox(prof) -> dict:
     out = {"logins": [], "cards": 0, "saving_enabled": True, "card_autofill": True, "locked": False}
-    data = read_json(prof.path / "logins.json")
-    for lg in data.get("logins", []):
+    rows = _firefox_db(prof.path / "logins.db", FIREFOX_LOGINS_SQL)
+    if rows is None:
+        rows = [(lg.get("hostname", ""), lg.get("timeLastUsed"))
+                for lg in read_json(prof.path / "logins.json").get("logins", [])]
+    for origin, last_used in rows:
         # usernames are encrypted in Firefox; we only show the site
-        out["logins"].append({"site": site_of(lg.get("hostname", "")), "url": lg.get("hostname", ""),
-                              "username": "", "last_used": iso(unix_time(lg.get("timeLastUsed")))})
-    cards = read_json(prof.path / "autofill-profiles.json").get("creditCards", [])
-    out["cards"] = len(cards)
+        out["logins"].append({"site": site_of(origin or ""), "url": origin or "",
+                              "username": "", "last_used": iso(unix_time(last_used))})
+    cards = _firefox_db(prof.path / "autofill.db", FIREFOX_CARDS_SQL)
+    out["cards"] = cards[0][0] if cards else len(
+        read_json(prof.path / "autofill-profiles.json").get("creditCards", []))
     prefs = firefox_prefs(prof)
     out["saving_enabled"] = prefs.get("signon.rememberSignons", True) is not False
     out["card_autofill"] = prefs.get("extensions.formautofill.creditCards.enabled", True) is not False
