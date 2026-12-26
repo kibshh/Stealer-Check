@@ -5,7 +5,7 @@
 
 # Cooked Raccoon
 
-**Is your security cooked?** A personal security dashboard that runs **only on your own computer** (Linux or Windows). It answers:
+**Is your security cooked?** A personal security dashboard that runs **only on your own computer** (Linux, Windows, and partly macOS). It answers:
 
 - **Where have my email addresses leaked?** Uses Have I Been Pwned if you have a subscription (including infostealer logs on plans that have them), otherwise the free XposedOrNot database. It detects the subscription state automatically.
 - **Which sites am I logged in to, and what would an infostealer take?** Covers session cookies, passwords and cards saved in the browser, extensions, and force-installed extension policies, for Chrome, Edge, Brave and Firefox.
@@ -38,6 +38,22 @@ py -m venv .venv
 .venv\Scripts\seccon
 ```
 Windows uses Microsoft Defender for scanning. Some checks (BitLocker status, Defender exclusions, full scan) only show results when the console runs from an **administrator** terminal. Close Chrome and Edge before the session and saved-password checks, because Windows locks those files while the browsers run.
+
+### macOS
+```bash
+brew install python@3.12       # the python3 that comes with macOS is often too old (3.11+ needed)
+python3.12 -m venv .venv
+.venv/bin/pip install -e .
+.venv/bin/seccon               # opens the dashboard in your browser
+```
+Optional antivirus with ClamAV from Homebrew. It doesn't update its signatures by itself, so run `freshclam` now and then:
+```bash
+brew install clamav
+cp "$(brew --prefix)/etc/clamav/freshclam.conf.sample" "$(brew --prefix)/etc/clamav/freshclam.conf"
+# open that freshclam.conf and delete the line that says Example, then:
+freshclam                      # download virus signatures
+```
+On macOS the breach, browser, process, credential-file and ClamAV checks run. Autostart entries, the hardening audit and the rootkit scan are Linux/Windows only for now (their cards say "Not available"). The full scan card shows how to set up the optional ClamAV daemon. macOS support is **not yet tested on a real Mac**.
 
 ### Terminal-only scan
 ```bash
