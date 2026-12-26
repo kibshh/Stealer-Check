@@ -1,4 +1,4 @@
-// Security Console: progress polling, autosave for the accounts tracker.
+// Cooked Raccoon: progress polling, autosave for the accounts tracker.
 (function () {
   "use strict";
 
@@ -80,7 +80,7 @@
   document.querySelectorAll('form[action="/scan"]').forEach(function (f) {
     f.addEventListener("submit", function () {
       var b = f.querySelector("button");
-      if (b) { b.disabled = true; b.textContent = "Starting…"; }
+      if (b) { b.disabled = true; b.textContent = "Waking the raccoon…"; }
     });
   });
 })();

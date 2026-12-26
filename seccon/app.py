@@ -36,7 +36,7 @@ TWOFA_OPTIONS = [("", "unknown"), ("none", "none"), ("sms", "SMS"), ("email", "e
 CATEGORIES = {"identity": "Identity & breaches", "browsers": "Browsers", "device": "This computer"}
 PAGE_FOR_CATEGORY = {"identity": "/identity", "browsers": "/browsers", "device": "/device"}
 
-LOCKED_PAGE = """<!doctype html><meta charset=utf-8><title>Security Console</title>
+LOCKED_PAGE = """<!doctype html><meta charset=utf-8><title>Cooked Raccoon</title>
 <body style="font-family:system-ui;max-width:36rem;margin:4rem auto;padding:0 1rem;line-height:1.5">
 <h1>Locked</h1><p>Open the link printed in the terminal where you started the console
 (it contains a one-time key). Restarting the console creates a new link.</p></body>"""

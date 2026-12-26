@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Accounts · Security Console{% endblock %}
+{% block title %}Accounts · Cooked Raccoon{% endblock %}
 {% block content %}
 <h1>Accounts tracker</h1>
 <p class="muted">Every account the scans found (breaches, browser-saved passwords, live sessions), plus any you add.
@@ -37,7 +37,7 @@ Work through them in each site's app or website (on your phone if this computer 
 </section>
 
 {% if not accounts %}
-<p class="muted">No accounts yet. Run the checks on the <a href="/">Overview</a> or add them above.</p>
+<p class="muted">Nothing here yet. Let the raccoon sniff around first: run the checks on the <a href="/">Overview</a>, or add accounts above.</p>
 {% endif %}
 
 <div class="accounts">

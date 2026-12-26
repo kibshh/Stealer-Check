@@ -1,11 +1,15 @@
-# Security Console
+<img src="brand/logo-light.svg" alt="Cooked Raccoon" height="72">
 
-A personal security dashboard that runs **only on your own computer** (Linux or Windows). It answers:
+# Cooked Raccoon
+
+**Is your security cooked?** A personal security dashboard that runs **only on your own computer** (Linux or Windows). It answers:
 
 - **Where have my email addresses leaked?** Uses Have I Been Pwned if you have a subscription (including infostealer logs on plans that have them), otherwise the free XposedOrNot database. It detects the subscription state automatically.
 - **Which sites am I logged in to, and what would an infostealer take?** Covers session cookies, passwords and cards saved in the browser, extensions, and force-installed extension policies, for Chrome, Edge, Brave and Firefox.
 - **Is this computer clean?** Antivirus (ClamAV / Microsoft Defender), rootkit scan and hardening audit (rkhunter, chkrootkit, Lynis), autostart/persistence entries, suspicious processes, non-browser programs reading browser files, credential files on disk, and updates, firewall and disk encryption.
 - **What do I do about it?** Every finding comes with steps. Anything involving a password, a session or 2FA is an **instruction to follow in the site's own app or website**, ideally on a separate device such as your phone if this computer might be infected. The console never asks for or stores a password.
+
+The Python package and command are called `seccon`. Brand guide: [brand/BRAND.md](brand/BRAND.md).
 
 ## Start
 

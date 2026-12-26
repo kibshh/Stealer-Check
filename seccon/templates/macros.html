@@ -1,5 +1,16 @@
 {% macro badge(sev) -%}
-<span class="badge sev-{{ sev }}">{{ sev }}</span>
+{% set doneness = {"critical": "cooked", "high": "burning", "medium": "toasty", "low": "warm"} %}
+<span class="badge sev-{{ sev }}">{{ sev }}{% if sev in doneness %}<span class="doneness"> · {{ doneness[sev] }}</span>{% endif %}</span>
+{%- endmacro %}
+
+{# Mascot mood for a set of findings: cooked (critical), alarmed (high), clear (nothing medium or worse), else none #}
+{% macro mood_for(findings) -%}
+{% set sevs = findings|map(attribute='severity')|list %}
+{{- 'cooked' if 'critical' in sevs else 'alarmed' if 'high' in sevs else '' if 'medium' in sevs else 'clear' -}}
+{%- endmacro %}
+
+{% macro mascot(mood, cls='mascot-card') -%}
+<img class="{{ cls }}" src="/static/brand/raccoon-{{ mood }}.svg" alt="" width="128" height="128">
 {%- endmacro %}
 
 {% macro run_button(ids, label='Run', next='/', primary=False) -%}
@@ -7,7 +18,7 @@
 <form method="post" action="/scan" class="inline">
   <input type="hidden" name="check" value="{{ ids if ids is string else ids|join(',') }}">
   <input type="hidden" name="next" value="{{ next }}">
-  <button class="btn{{ ' primary' if primary }}" {{ 'disabled' if busy }}>{{ 'Running…' if busy else label }}</button>
+  <button class="btn{{ ' primary' if primary }}" {{ 'disabled' if busy }}>{{ 'Sniffing…' if busy else label }}</button>
 </form>
 {%- endmacro %}
 
@@ -42,10 +53,12 @@
       <p class="muted">{{ check.description }}</p>
     </div>
     <div class="card-actions">
+      {% set mood = 'scanning' if cid in running_ids else (mood_for(run.findings) if run and run.status == 'ok' else '') %}
+      {% if mood %}{{ mascot(mood) }}{% endif %}
       <span class="muted small">
         {% if not check.supported %}Not available on {{ platform }}
         {% elif run %}Last run {{ run.finished_at|ago }}{% if run.status != 'ok' %} · <span class="status-{{ run.status }}">{{ run.status }}</span>{% endif %}
-        {% else %}Never run{% endif %}
+        {% else %}Not sniffed yet{% endif %}
       </span>
       {% if check.supported %}{{ run_button(cid, 'Run again' if run else 'Run', next) }}{% endif %}
     </div>

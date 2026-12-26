@@ -3,14 +3,16 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}Security Console{% endblock %}</title>
+  <title>{% block title %}Cooked Raccoon{% endblock %}</title>
+  <link rel="icon" href="/static/brand/icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/static/style.css">
   <script src="/static/app.js" defer></script>
 </head>
 <body data-running="{{ jobs.running|length }}" data-finished="{{ jobs.finished }}">
 <div class="layout">
   <nav class="side">
-    <div class="brand"><span class="shield" aria-hidden="true"></span>Security Console</div>
+    <a class="brand" href="/"><img src="/static/brand/logo-dark.svg" alt="Cooked Raccoon" width="163" height="46"></a>
+    <div class="tagline">is your security cooked?</div>
     <a href="/" class="{{ 'on' if page == 'overview' }}">Overview</a>
     <a href="/identity" class="{{ 'on' if page == 'identity' }}">Identity &amp; breaches</a>
     <a href="/browsers" class="{{ 'on' if page == 'browsers' }}">Browsers &amp; sessions</a>
@@ -26,9 +28,13 @@
   <main>
     <div id="jobbar" class="jobbar{{ '' if jobs.running else ' hidden' }}" role="status" aria-live="polite">
       <span class="spinner" aria-hidden="true"></span>
-      <span>Running: <span id="jobnames">{% for j in jobs.running %}{{ j.name }}{{ ', ' if not loop.last }}{% endfor %}</span></span>
+      <span>Sniffing around: <span id="jobnames">{% for j in jobs.running %}{{ j.name }}{{ ', ' if not loop.last }}{% endfor %}</span></span>
     </div>
     {% if msg %}<div class="flash">{{ msg }}</div>{% endif %}
+    {% set kickers = {"overview": "./cooked-raccoon --status", "identity": "grep -r \"you@\" leaks/", "browsers": "sniff --cookies --sessions",
+                      "device": "sudo rummage --whole-machine", "accounts": "cat accounts.todo", "playbook": "man recover",
+                      "settings": "nano ~/.raccoonrc"} %}
+    {% if page in kickers %}<p class="kicker" aria-hidden="true">{{ kickers[page] }}</p>{% endif %}
     {% block content %}{% endblock %}
   </main>
 </div>

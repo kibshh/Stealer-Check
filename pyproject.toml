@@ -33,4 +33,4 @@ build-backend = "setuptools.build_meta"
 include = ["seccon*"]
 
 [tool.setuptools.package-data]
-seccon = ["templates/*.html", "static/*", "root_audit.sh", "knowledge/configs/*/*.toml", "knowledge/schemas/*.json"]
+seccon = ["templates/*.html", "static/*", "static/*/*", "root_audit.sh", "knowledge/configs/*/*.toml", "knowledge/schemas/*.json"]

@@ -27,6 +27,7 @@
 - A check card with extra tables: `{% call(run) m.check_card('check_id', '/page') %} ... {% endcall %}`. The block only renders once the check has run.
 - **No inline `<script>`, `style=""` or `on*=` handlers.** The CSP blocks them. Put behaviour in `static/app.js` and use `data-*` attributes.
 - Jinja autoescape is on. Never use `|safe` on data that came from a scan or an API.
+- **Brand (Cooked Raccoon, `brand/BRAND.md`):** the playful voice ("sniff", "cooked", "toasty") is only for UI chrome: page prompts, mood lines, empty states, button labels. Finding titles, details, recommendations and every instruction stay plain. Use the colour variables in `style.css`, never new hex values in templates. Mascot/icon SVGs are generated: edit `brand/build.py` and rerun it (a test compares them).
 
 ## Data files (editable knowledge)
 - **Facts go in `seccon/knowledge/configs/<topic>/*.toml`, not in Python:** site steps and cookie names, browser folders and program names, extension permissions, credential file locations, malware indicators, autostart and scan folders, distro commands. Code reads them with `datafiles.load(name)`. Non-developers edit these files (`CONTRIBUTING.md`), so keep their header comments accurate when you change a field.

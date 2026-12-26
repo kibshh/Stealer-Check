@@ -46,7 +46,7 @@ def serve(requested_port: int | None, open_browser: bool) -> None:
     token = secrets.token_urlsafe(32)
     app = create_app(token)
     url = f"http://127.0.0.1:{port}/auth?t={token}"
-    print("\n  Security Console is running (local only).")
+    print("\n  Cooked Raccoon is running (local only). Is your security cooked?")
     print(f"  Open: {url}\n  Stop: Ctrl+C\n", flush=True)
     if open_browser:
         threading.Timer(1.2, lambda: webbrowser.open(url)).start()

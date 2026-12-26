@@ -1,14 +1,26 @@
 {% extends "base.html" %}
 {% import "macros.html" as m with context %}
-{% block title %}Overview · Security Console{% endblock %}
+{% block title %}Overview · Cooked Raccoon{% endblock %}
 {% block content %}
+{% set cnt = summary.counts %}
+{% set mood = 'scanning' if jobs.running else 'default' if summary.score is none else 'cooked' if cnt.critical
+   else 'alarmed' if cnt.high else 'clear' if summary.score >= 85 else 'default' %}
+{% set mood_lines = {
+  'scanning': "Sniffing through your stuff… results land here when it's done.",
+  'cooked': "You might be cooked. Do the CRITICAL items below right now.",
+  'alarmed': "Something's burning. Start with the HIGH items below.",
+  'clear': "Not cooked. Run the checks weekly to keep it that way.",
+} %}
 <section class="hero">
+  {{ m.mascot(mood, 'mascot-hero') }}
   <div class="score {{ 'score-none' if summary.score is none else ('score-good' if summary.score >= 85 else 'score-mid' if summary.score >= 60 else 'score-bad') }}">
     <div class="score-num">{{ '–' if summary.score is none else summary.score }}</div>
     <div class="score-label">{{ summary.grade }}</div>
   </div>
   <div class="hero-text">
-    <h1>Your security at a glance</h1>
+    <h1>Is your security cooked?</h1>
+    <p class="mood-line">{{ mood_lines.get(mood) or ("Haven't sniffed around yet. Run the quick checks to find out." if summary.score is none
+                           else "A few things are toasty. Fix them when you can.") }}</p>
     <p class="muted">Quick checks take under a minute. The full antivirus scan and the root audit are on
       <a href="/device">This computer</a> because they take longer.</p>
     <div class="counts">
@@ -17,7 +29,7 @@
       {% endfor %}
     </div>
     <div class="row gap">
-      {{ m.run_button(quick_ids, 'Run all quick checks', '/', True) }}
+      {{ m.run_button(quick_ids, 'Sniff it out · quick checks', '/', True) }}
       {% if not has_emails %}<a class="btn" href="/settings">Add your emails →</a>{% endif %}
       <a class="btn" href="/playbook">Open the playbook</a>
     </div>
@@ -31,8 +43,8 @@
     <h3>{{ label }}</h3>
     <div class="tile-counts">
       {% set issues = c.counts.critical + c.counts.high + c.counts.medium %}
-      {% if c.run == 0 %}<span class="muted">Not scanned</span>
-      {% elif issues == 0 %}<span class="ok-text">No serious issues</span>
+      {% if c.run == 0 %}<span class="muted">Not sniffed yet</span>
+      {% elif issues == 0 %}<span class="ok-text">Not cooked ✓</span>
       {% else %}
         {% for s in ['critical','high','medium'] %}{% if c.counts[s] %}<span class="badge sev-{{ s }}">{{ c.counts[s] }} {{ s }}</span> {% endif %}{% endfor %}
       {% endif %}
@@ -61,9 +73,9 @@
   </ul>
   {% if summary.more > 0 %}<p class="muted small">+ {{ summary.more }} more on the individual pages.</p>{% endif %}
   {% elif summary.score is none %}
-  <p class="muted">Nothing scanned yet. Click <b>Run all quick checks</b>.</p>
+  <p class="muted">Nothing sniffed yet. Click <b>Sniff it out · quick checks</b>.</p>
   {% else %}
-  <p class="ok-text">Nothing urgent. 🎉 Keep running the checks weekly.</p>
+  <p class="ok-text">Nothing urgent. Not cooked. Keep running the checks weekly.</p>
   {% endif %}
 </section>
 {% endblock %}
