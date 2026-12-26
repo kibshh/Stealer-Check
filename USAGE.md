@@ -10,8 +10,28 @@ A short path through the dashboard, from first launch to a routine. Install step
    - Do **not** change passwords on it. Use another device you trust, such as your phone.
    - Run the **full antivirus scan** and the **root audit** (Linux) from the same page.
    - Follow **Playbook → 2 · Is this computer clean?**
-4. **Overview → Do these first.** Work through the list from the top. Each finding opens with concrete steps.
-5. **Browsers & sessions.** Delete passwords and cards saved in the browser after they are in your password manager, remove extensions you don't need, and log out everywhere on sites where a stolen session would hurt.
+4. **Set up your password manager before changing any password.** Many findings tell you to move a password into it or replace a password with a generated one, so it has to be ready first. Follow **Playbook → 3 · Use a password manager**:
+   - Install it on your phone first. Add it on this computer only once this computer's scans are clean.
+   - Choose a master password you don't use anywhere else (a passphrase of 5–6 random words), and keep a paper copy of it and of the recovery code at home.
+   - Turn on 2FA for the password manager itself, with an authenticator app that isn't the password manager.
+   - Turn off password saving in the browser, so new passwords go into the password manager.
+   - Already have one? Check these settings anyway.
+5. **Overview → Do these first.** Work through the list from the top; it's sorted with the most serious first. Each finding opens with concrete steps. See [What each severity means](#what-each-severity-means) for how urgent each one is.
+6. **Browsers & sessions.** Delete passwords and cards saved in the browser after they are in your password manager, remove extensions you don't need, and log out everywhere on sites where a stolen session would hurt.
+
+## What each severity means
+
+Every finding has a label. It tells you how urgent the finding is; the finding itself tells you what to do.
+
+| Label | What it means | What to do | When |
+|---|---|---|---|
+| **CRITICAL** | This computer or an account is probably compromised right now: malware found, a program reading browser passwords, your address in an infostealer log. | Stop using this computer for logins. Follow the **Playbook** from another device you trust, such as your phone: secure your email first, change passwords and log out all sessions. Then clean the computer. | Immediately, before anything else |
+| **HIGH** | Not an attack yet, but an attacker would get a lot with little effort: passwords saved in the browser, missing security updates, an extension installed by someone else, a password in a recent breach. | Do the steps in the finding: move the passwords into your password manager and change them, install the updates, remove the extension. | Today, or within a few days |
+| **MEDIUM** | A real weakness that makes an attack easier: logged in to important accounts whose sessions could be stolen, an older breach that included a password, disk not encrypted, automatic security updates off, old virus signatures, an extension with broad access. | Fix it when you can set aside some time. | Within a few weeks |
+| **LOW** | Good habits, small risk: leaks without passwords, logins that last more than a year, no firewall while some service listens on the network. | Fix it when convenient, or leave it if you understand the risk. | Whenever you like |
+| **INFO** | Context or "all good". Nothing is wrong. | Nothing; read it if you're curious. It doesn't lower your score. | — |
+
+If you're short on time, clear every CRITICAL and HIGH first. The score on the Overview page goes up as you fix things, so it shows your progress.
 
 ## Moving your accounts
 
